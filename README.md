@@ -95,6 +95,7 @@ The cover writer is plain Dart in `lib/cover/` and has a command line front
 end, `tool/cover_cli.dart`.
 
 ```
+flutter test                          # writer tests on generated samples (needs ffmpeg); also run on Windows in CI
 tool/make_samples.sh /tmp/samples     # small throwaway videos (needs ffmpeg)
 tool/verify.sh /tmp/samples           # needs ffmpeg; uses mkvmerge if present
 ```
@@ -105,6 +106,10 @@ audio/video packets are bit-identical to the original (ffmpeg `streamhash`),
 that ffmpeg and mkvmerge report no errors, and that an edit interrupted at
 every possible step still leaves a playable file and rolls back to a
 byte-identical original.
+
+The GitHub workflow `.github/workflows/windows.yml` runs the tests on Windows,
+builds the Windows release and uploads it as the `cover-frame-windows-x64`
+artifact.
 
 ## Layout
 

@@ -1,0 +1,29 @@
+import 'dart:io';
+
+/// UI strings. Turkish when the system language is Turkish, English otherwise.
+class S {
+  static final bool _tr = Platform.localeName.toLowerCase().startsWith('tr');
+
+  static String _t(String en, String tr) => _tr ? tr : en;
+
+  static String get dropHint => _t('Drop a video here', 'Bir videoyu buraya bırak');
+  static String get dropSubHint => _t('or click to choose a file', 'ya da tıklayıp dosya seç');
+  static String get setCover => _t('Set this frame as cover (C)', 'Bu kareyi kapak yap (C)');
+  static String get currentCover => _t('Current cover', 'Şimdiki kapak');
+  static String get replaceTitle => _t('Replace the existing cover?', 'Var olan kapak değiştirilsin mi?');
+  static String get oldCover => _t('Existing cover', 'Var olan kapak');
+  static String get newCover => _t('New cover', 'Yeni kapak');
+  static String get replace => _t('Replace', 'Değiştir');
+  static String get cancel => _t('Cancel', 'Vazgeç');
+  static String get embedded => _t('Cover embedded in the file.', 'Kapak dosyaya gömüldü.');
+  static String get captureFailed => _t('Could not capture the frame.', 'Kare alınamadı.');
+  static String get writeFailed => _t('Cover was not written:', 'Kapak yazılamadı:');
+  static String get recovered => _t(
+      'An interrupted earlier edit of this file was undone.', 'Bu dosyada yarıda kalmış önceki yazma geri alındı.');
+  static String cannotHoldCover(String? format) => _t(
+      '${format ?? 'This file type'} cannot hold a cover image. Only MKV and MP4/M4V can.',
+      '${format ?? 'Bu dosya türü'} içine kapak gömülemiyor. Yalnızca MKV ve MP4/M4V destekler.');
+  static String get prevFrame => _t('Previous frame (,)', 'Önceki kare (,)');
+  static String get nextFrame => _t('Next frame (.)', 'Sonraki kare (.)');
+  static String get playPause => _t('Play / pause (Space)', 'Oynat / duraklat (Boşluk)');
+}

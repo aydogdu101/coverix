@@ -1,0 +1,115 @@
+# Cover Frame
+
+A small desktop app (macOS and Windows) for one job: play a video, stop on the
+frame you like, press one button, and that frame is embedded in the video file
+as its cover art. File managers that read embedded covers (Windows Explorer,
+Finder with a QuickLook video plug-in, media servers) then show it as the
+thumbnail.
+
+## Use
+
+1. Drop a video on the window (or click the empty window to choose one, or use
+   "Open With" on macOS).
+2. Move to the frame you want: timeline, `Space` play/pause, `←`/`→` 5 s,
+   `,`/`.` one frame back/forward.
+3. Press **Set this frame as cover** (`C`).
+
+If the file already has a cover, the app shows the old and the new picture
+side by side and asks before replacing. The current cover is shown in the top
+right corner of the video.
+
+The interface is Turkish when the system language is Turkish, English
+otherwise.
+
+## Supported files
+
+| Container | Cover | How it is stored |
+|---|---|---|
+| MKV (Matroska) | yes | attachment `cover.jpg` (`image/jpeg`) |
+| MP4 / M4V | yes | iTunes-style `covr` atom |
+| WebM, MOV, AVI, WMV, FLV, MPEG-TS, ... | no | these play, but the button is disabled and says why |
+
+Playback uses a bundled libmpv (through `media_kit`), so it does not depend on
+codecs installed on the system: H.264, HEVC, AV1, 4K, 10-bit, HDR all play.
+
+The cover is the frame at its native resolution. For HDR video (PQ/HLG) the
+picture as rendered on screen (tone-mapped to SDR) is captured instead, at up
+to 1920 px wide, because a raw HDR frame would look wrong as a JPEG.
+
+## How the file is changed
+
+Audio and video are never re-encoded and never rewritten. The edit is done in
+place, so it takes about as long as writing one JPEG even for a 100 GB file on
+a network share, and needs no free space for a second copy:
+
+- **MKV**: a new attachments element is appended to the end of the file, then
+  three small overwrites make it live (segment size, seek head, and the old
+  attachments element is turned into a void). Other attachments (fonts) are
+  kept.
+- **MP4**: a copy of the `moov` index with the new `covr` atom is appended to
+  the end of the file, then the old `moov` is renamed to `free` (a 4-byte
+  write). Media data does not move, so sample offsets stay valid.
+
+Safety:
+
+- The file is a valid, playable video after every single step, so an
+  interruption (crash, lost network) cannot leave a broken video; at worst the
+  old cover is still the active one.
+- Before the first byte is written, the original bytes of every region to be
+  overwritten and the original file length are saved in a local journal
+  (application support folder). The next time the file is opened in the app an
+  unfinished edit is rolled back byte for byte.
+- After writing, the cover is read back from the file and compared; on any
+  mismatch the edit is rolled back.
+- Files with a structure the writer does not fully understand are refused with
+  a message instead of being modified (fragmented MP4, MKV without a seek head
+  or without free space next to it, size mismatches, ...).
+
+Trade-offs: each cover change makes the file grow by the size of the new cover
+(MKV: plus any other attachments; MP4: plus the size of the `moov` index), and
+an MP4 that was "fast start" has its index at the end afterwards (irrelevant
+for local playback).
+
+## Build
+
+Requires the [Flutter SDK](https://docs.flutter.dev/get-started/install)
+(3.50 or newer, desktop support enabled).
+
+macOS (Xcode and CocoaPods installed):
+
+```
+flutter build macos --release
+# -> build/macos/Build/Products/Release/Cover Frame.app
+```
+
+Windows (Visual Studio 2022 with the "Desktop development with C++" workload):
+
+```
+flutter build windows --release
+# -> build\windows\x64\runner\Release\  (ship the whole folder)
+```
+
+## Test
+
+The cover writer is plain Dart in `lib/cover/` and has a command line front
+end, `tool/cover_cli.dart`.
+
+```
+tool/make_samples.sh /tmp/samples     # small throwaway videos (needs ffmpeg)
+tool/verify.sh /tmp/samples           # needs ffmpeg; uses mkvmerge if present
+```
+
+`verify.sh` works on copies. For every sample it embeds a cover twice and
+checks that the cover reads back (own reader, ffprobe, mkvmerge), that all
+audio/video packets are bit-identical to the original (ffmpeg `streamhash`),
+that ffmpeg and mkvmerge report no errors, and that an edit interrupted at
+every possible step still leaves a playable file and rolls back to a
+byte-identical original.
+
+## Layout
+
+- `lib/main.dart` - the window: player, controls, capture.
+- `lib/cover/` - container detection, cover reader/writer, journaled in-place edit.
+- `lib/strings.dart` - UI text (English/Turkish).
+- `macos/`, `windows/` - Flutter platform runners.
+- `tool/` - CLI and test scripts.

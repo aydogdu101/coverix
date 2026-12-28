@@ -29,7 +29,7 @@ otherwise.
 |---|---|---|
 | MKV (Matroska) | yes | attachment `cover.jpg` (`image/jpeg`) |
 | MP4 / M4V | yes | iTunes-style `covr` atom |
-| WebM, MOV, AVI, WMV, FLV, MPEG-TS, ... | no | these play, but the button is disabled and says why |
+| WMV, AVI, FLV, MOV, WebM, MPEG-TS, ... | not directly | the button becomes **Convert to MKV and set cover** (needs ffmpeg, see below) |
 
 Playback uses a bundled libmpv (through `media_kit`), so it does not depend on
 codecs installed on the system: H.264, HEVC, AV1, 4K, 10-bit, HDR all play.
@@ -37,6 +37,27 @@ codecs installed on the system: H.264, HEVC, AV1, 4K, 10-bit, HDR all play.
 The cover is the frame at its native resolution. For HDR video (PQ/HLG) the
 picture as rendered on screen (tone-mapped to SDR) is captured instead, at up
 to 1920 px wide, because a raw HDR frame would look wrong as a JPEG.
+
+## Files that cannot hold a cover (WMV, AVI, FLV, ...)
+
+These containers have no usable place for a cover, so the app offers to
+repackage the file as MKV instead. After a confirmation dialog it:
+
+1. copies video and audio into `<name>.mkv` in the same folder with ffmpeg
+   (`-c copy`, nothing is re-encoded),
+2. reads the new file back and compares the MD5 of every audio/video packet
+   stream with the original,
+3. embeds the cover in the new file and verifies it,
+4. and only then deletes the original file.
+
+If any step fails, the partial file is removed and the original is left
+untouched. If `<name>.mkv` already exists, nothing is done. Unlike the in-place
+cover edit this rewrites the whole file, so it takes as long as copying it.
+
+This feature needs an `ffmpeg` executable: next to the app's executable, in
+`/opt/homebrew/bin` or `/usr/local/bin` (macOS), or on `PATH`. Without it the
+button stays disabled for these files and says why. The Windows CI build puts
+`ffmpeg.exe` into the release folder.
 
 ## How the file is changed
 
@@ -113,10 +134,12 @@ The GitHub workflow `.github/workflows/windows.yml` runs the tests on Windows,
 builds the Windows release and uploads it as the `cover-frame-windows-x64`
 artifact.
 
+Set `COVER_FRAME_DEBUG=1` in the environment to print mpv's log to stdout.
+
 ## Layout
 
 - `lib/main.dart` - the window: player, controls, capture.
-- `lib/cover/` - container detection, cover reader/writer, journaled in-place edit.
+- `lib/cover/` - container detection, cover reader/writer, journaled in-place edit, convert-to-MKV.
 - `lib/strings.dart` - UI text (English/Turkish).
 - `macos/`, `windows/` - Flutter platform runners.
 - `tool/` - CLI and test scripts.

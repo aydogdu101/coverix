@@ -24,6 +24,23 @@ class S {
       '${format ?? 'This file type'} cannot hold a cover image. Only MKV and MP4/M4V can.',
       '${format ?? 'Bu dosya türü'} içine kapak gömülemiyor. Yalnızca MKV ve MP4/M4V destekler.');
   static String get openFile => _t('Open another video (O)', 'Başka video aç (O)');
+  static String get convertAndSetCover => _t('Convert to MKV and set cover (C)', 'MKV\'ye çevir ve kapak yap (C)');
+  static String convertHint(String format) => _t(
+      '$format cannot hold a cover; it can be converted to MKV first.',
+      '$format içine kapak gömülemiyor; MKV\'ye çevrilerek yapılır.');
+  static String get convertTitle => _t('Convert to MKV and delete the original?', 'MKV\'ye çevrilip asıl dosya silinsin mi?');
+  static String convertBody(String oldName, String newName) => _t(
+      '"$oldName" will be repackaged as "$newName" in the same folder (video and audio are copied, not re-encoded) '
+          'and this frame will be embedded as its cover.\n\n'
+          'After the new file has been checked against the original, "$oldName" is deleted. This cannot be undone.',
+      '"$oldName", aynı klasörde "$newName" olarak yeniden paketlenecek (görüntü ve ses kopyalanır, yeniden kodlanmaz) '
+          've bu kare kapak olarak gömülecek.\n\n'
+          'Yeni dosya aslıyla karşılaştırılıp doğrulandıktan sonra "$oldName" silinir. Bu geri alınamaz.');
+  static String get convert => _t('Convert and delete', 'Çevir ve sil');
+  static String get converting => _t('Converting', 'Çevriliyor');
+  static String converted(String name) => _t('Saved as $name with the cover; the original was deleted.',
+      '$name olarak kaydedildi, kapak gömüldü; asıl dosya silindi.');
+  static String get convertFailed => _t('Not converted:', 'Çevrilemedi:');
   static String get prevFrame => _t('Previous frame (,)', 'Önceki kare (,)');
   static String get nextFrame => _t('Next frame (.)', 'Sonraki kare (.)');
   static String get playPause => _t('Play / pause (Space)', 'Oynat / duraklat (Boşluk)');

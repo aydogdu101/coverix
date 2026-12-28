@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cover_frame/cover/convert.dart';
 import 'package:cover_frame/cover/cover_io.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +59,8 @@ void main() {
       '-disposition:v:1', 'attached_pic', p('withcover.mp4'),
     ]);
     await ffmpeg(['-i', p('base.mkv'), '-c:v', 'wmv2', '-c:a', 'wmav2', p('t.wmv')]);
+    await ffmpeg(['-i', p('base.mkv'), '-c:v', 'mpeg4', '-c:a', 'mp3', p('t.avi')]);
+    await ffmpeg(['-i', p('base.mkv'), '-c:v', 'flv', '-c:a', 'mp3', '-ar', '44100', p('t.flv')]);
   });
 
   tearDownAll(() async {
@@ -108,5 +111,33 @@ void main() {
     final info = await detectContainer(p('t.wmv'));
     expect(info.kind, ContainerKind.unsupported);
     expect(info.formatName, 'WMV');
+  }, skip: !hasFfmpeg);
+
+  for (final name in ['t.wmv', 't.avi', 't.flv']) {
+    test('repackages as MKV with cover, keeps packets, deletes the original: $name', () async {
+      final work = 'conv_${name.replaceAll('.', '_')}.${name.split('.').last}';
+      await copy(name, work);
+      final before = (await packets(p(work))).split('\n').where((l) => !l.startsWith('#')).join('\n');
+      final jpeg = Uint8List.fromList(await File(p('green.jpg')).readAsBytes());
+      final out = await convertToMkvWithCover(
+          ffmpeg: (await findFfmpeg())!, source: p(work), jpeg: jpeg, journalDir: p('journal'));
+      expect(out, mkvPathFor(p(work)));
+      expect(await File(p(work)).exists(), isFalse);
+      expect(File('$out.part').existsSync(), isFalse);
+      expect((await readCover(out, ContainerKind.matroska))!.bytes, jpeg);
+      final after = (await packets(out)).split('\n').where((l) => !l.startsWith('#')).join('\n');
+      expect(after, before);
+    }, skip: !hasFfmpeg);
+  }
+
+  test('refuses to convert when the MKV name is taken, and keeps the original', () async {
+    await copy('t.wmv', 'taken.wmv');
+    await copy('base.mkv', 'taken.mkv');
+    final jpeg = Uint8List.fromList(await File(p('green.jpg')).readAsBytes());
+    await expectLater(
+        convertToMkvWithCover(
+            ffmpeg: (await findFfmpeg())!, source: p('taken.wmv'), jpeg: jpeg, journalDir: p('journal')),
+        throwsA(isA<CoverException>()));
+    expect(await File(p('taken.wmv')).exists(), isTrue);
   }, skip: !hasFfmpeg);
 }

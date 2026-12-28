@@ -14,6 +14,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'cover/convert.dart';
 import 'cover/cover_io.dart';
 import 'strings.dart';
 
@@ -55,8 +56,12 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  late final Player _player = Player();
-  late final VideoController _video = VideoController(_player);
+  // Set COVER_FRAME_DEBUG=1 to print mpv's log to stdout.
+  static final bool _debug = Platform.environment.containsKey('COVER_FRAME_DEBUG');
+  late final Player _player = Player(
+    configuration: PlayerConfiguration(logLevel: _debug ? MPVLogLevel.debug : MPVLogLevel.error),
+  );
+  late final VideoController _video;
   final _focus = FocusNode();
   final _videoKey = GlobalKey();
   static const _window = MethodChannel('cover_frame/window');
@@ -75,15 +80,27 @@ class _HomePageState extends State<HomePage> {
   bool _scrubSeekRunning = false;
   double? _scrubPending;
   int _openToken = 0;
+  String? _ffmpeg;
+  double? _convertProgress;
 
   @override
   void initState() {
     super.initState();
+    // The video surface must exist before any file is loaded: a file opened
+    // without it plays with no picture ("No render context set").
+    _video = VideoController(_player);
     _subs.add(_player.stream.position.listen((p) {
       if (_scrubValue == null) setState(() => _position = p);
     }));
     _subs.add(_player.stream.duration.listen((d) => setState(() => _duration = d)));
     _subs.add(_player.stream.playing.listen((p) => setState(() => _playing = p)));
+    if (_debug) {
+      // ignore: avoid_print
+      _subs.add(_player.stream.log.listen((l) => print('mpv [${l.prefix}] ${l.level}: ${l.text.trimRight()}')));
+    }
+    findFfmpeg().then((f) {
+      if (mounted) setState(() => _ffmpeg = f);
+    });
     _window.setMethodCallHandler((call) async {
       if (call.method == 'open' && call.arguments is String) await _open(call.arguments as String);
     });
@@ -166,6 +183,94 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: error ? const Color(0xFF8B2A2A) : null,
         duration: Duration(seconds: error ? 8 : 3),
       ));
+  }
+
+  bool get _canConvert => _container?.kind == ContainerKind.unsupported && _ffmpeg != null;
+
+  /// For containers that cannot hold a cover: repackage as MKV (no
+  /// re-encoding), embed the frame, then delete the original.
+  Future<void> _convertAndSetCover() async {
+    final path = _path;
+    final ffmpeg = _ffmpeg;
+    if (path == null || ffmpeg == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await _player.pause();
+      final frame = await _captureFrame();
+      if (frame == null || frame.isEmpty) {
+        _toast(S.captureFailed, error: true);
+        return;
+      }
+      final sep = Platform.pathSeparator;
+      final oldName = path.split(sep).last;
+      final newName = mkvPathFor(path).split(sep).last;
+      if (!mounted) return;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(S.convertTitle),
+          content: SizedBox(
+            width: 520,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(S.convertBody(oldName, newName)),
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 220),
+                  child: Image.memory(frame, fit: BoxFit.contain),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(S.cancel)),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(S.convert)),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      final position = _position;
+      final duration = _duration;
+      // Let go of the file so it can be deleted afterwards (Windows).
+      await _player.stop();
+      setState(() => _convertProgress = 0);
+      final String newPath;
+      try {
+        newPath = await convertToMkvWithCover(
+          ffmpeg: ffmpeg,
+          source: path,
+          jpeg: frame,
+          journalDir: await _journalDir(),
+          duration: duration,
+          onProgress: (v) {
+            if (mounted) setState(() => _convertProgress = v);
+          },
+        );
+      } catch (e) {
+        // Whatever happened, show whichever file is still there.
+        final still = await File(path).exists() ? path : mkvPathFor(path);
+        if (mounted) setState(() => _convertProgress = null);
+        await _open(still);
+        _toast('${S.convertFailed} $e', error: true);
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _convertProgress = null);
+      await _open(newPath);
+      await _player.pause();
+      unawaited(_player.stream.duration.firstWhere((d) => d > Duration.zero).then((_) => _player.seek(position)));
+      _toast(S.converted(newName));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _convertProgress = null;
+        });
+      }
+      _focus.requestFocus();
+    }
   }
 
   Future<void> _setCover() async {
@@ -299,7 +404,7 @@ class _HomePageState extends State<HomePage> {
     } else if (key == LogicalKeyboardKey.keyO) {
       _pickFile();
     } else if (key == LogicalKeyboardKey.keyC) {
-      _setCover();
+      _canConvert ? _convertAndSetCover() : _setCover();
     } else if (key == LogicalKeyboardKey.comma) {
       _frameStep(false);
     } else if (key == LogicalKeyboardKey.period) {
@@ -493,7 +598,7 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (info != null && !supported)
-                      Text(_reasonText(info),
+                      Text(_canConvert ? S.convertHint(info.formatName ?? '') : _reasonText(info),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(color: Color(0xFFFFB86B), fontSize: 12)),
@@ -509,11 +614,21 @@ class _HomePageState extends State<HomePage> {
               Tooltip(
                 message: supported || info == null ? '' : _reasonText(info),
                 child: FilledButton.icon(
-                  onPressed: supported && !_busy ? _setCover : null,
+                  onPressed: _busy
+                      ? null
+                      : supported
+                          ? _setCover
+                          : _canConvert
+                              ? _convertAndSetCover
+                              : null,
                   icon: _busy
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.photo_camera),
-                  label: Text(S.setCover),
+                  label: Text(_convertProgress != null
+                      ? '${S.converting} ${(100 * _convertProgress!).round()}%'
+                      : !supported && _canConvert
+                          ? S.convertAndSetCover
+                          : S.setCover),
                 ),
               ),
             ],

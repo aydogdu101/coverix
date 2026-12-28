@@ -21,6 +21,11 @@ jobs:
         run: choco install ffmpeg -y --no-progress
       - run: flutter test
       - run: flutter build windows --release
+      - name: Bundle ffmpeg.exe (used for converting WMV/AVI/FLV to MKV)
+        shell: pwsh
+        run: |
+          $ff = Get-ChildItem "$env:ChocolateyInstall\lib\ffmpeg" -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          Copy-Item $ff.FullName build/windows/x64/runner/Release/ffmpeg.exe
       - uses: actions/upload-artifact@v4
         with:
           name: cover-frame-windows-x64

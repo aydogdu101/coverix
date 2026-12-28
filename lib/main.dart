@@ -259,6 +259,7 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       setState(() => _convertProgress = null);
       await _open(newPath);
+      unawaited(_window.invokeMethod<void>('fileChanged', newPath).catchError((Object _) {}));
       await _player.pause();
       unawaited(_player.stream.duration.firstWhere((d) => d > Duration.zero).then((_) => _player.seek(position)));
       _toast(S.converted(newName));
@@ -297,6 +298,7 @@ class _HomePageState extends State<HomePage> {
       await writeCover(path, info.kind, frame, await _journalDir());
       if (!mounted) return;
       setState(() => _cover = ExistingCover(frame, 'image/jpeg', 'cover.jpg'));
+      unawaited(_window.invokeMethod<void>('fileChanged', path).catchError((Object _) {}));
       _toast(S.embedded);
     } catch (e) {
       _toast('${S.writeFailed} $e', error: true);

@@ -20,6 +20,13 @@ class MainFlutterWindow: NSWindow {
         NSApp.activate(ignoringOtherApps: true)
         self?.makeKeyAndOrderFront(nil)
         result(nil)
+      case "fileChanged":
+        // Ask Finder to re-read the file so its thumbnail picks up the new cover.
+        if let path = call.arguments as? String {
+          NSWorkspace.shared.noteFileSystemChanged(path)
+          NSWorkspace.shared.noteFileSystemChanged((path as NSString).deletingLastPathComponent)
+        }
+        result(nil)
       case "initialFile":
         result(AppDelegate.pendingFile)
         AppDelegate.pendingFile = nil

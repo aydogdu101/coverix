@@ -12,7 +12,9 @@ thumbnail.
    "Open With" on macOS).
 2. Move to the frame you want: timeline, `Space` play/pause, `←`/`→` 5 s,
    `,`/`.` one frame back/forward.
-3. Press **Set this frame as cover** (`C`).
+3. Press **Set this frame as cover** (`C`). A crop dialog opens: move and
+   resize the square frame (drag it, drag a corner, or scroll) and confirm, or
+   choose to use the whole frame.
 4. For the next video press the folder button (`O`); the chooser opens in the
    folder of the current video. Dropping another file works too.
 

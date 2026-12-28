@@ -41,6 +41,12 @@ class S {
   static String converted(String name) => _t('Saved as $name with the cover; the original was deleted.',
       '$name olarak kaydedildi, kapak gömüldü; asıl dosya silindi.');
   static String get convertFailed => _t('Not converted:', 'Çevrilemedi:');
+  static String get cropTitle => _t('Choose the part to use as cover', 'Kapak olacak bölümü seç');
+  static String get cropHint => _t(
+      'Drag the frame to move it, drag a corner or scroll to resize.',
+      'Çerçeveyi sürükleyerek taşı; köşesinden çekerek ya da kaydırarak boyutlandır.');
+  static String get useWholeFrame => _t('Use whole frame', 'Tüm kareyi kullan');
+  static String get useCrop => _t('Use this part', 'Bu bölümü kullan');
   static String get prevFrame => _t('Previous frame (,)', 'Önceki kare (,)');
   static String get nextFrame => _t('Next frame (.)', 'Sonraki kare (.)');
   static String get playPause => _t('Play / pause (Space)', 'Oynat / duraklat (Boşluk)');

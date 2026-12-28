@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'cover/convert.dart';
 import 'cover/cover_io.dart';
+import 'crop_dialog.dart';
 import 'strings.dart';
 
 void main(List<String> args) {
@@ -196,11 +197,14 @@ class _HomePageState extends State<HomePage> {
     setState(() => _busy = true);
     try {
       await _player.pause();
-      final frame = await _captureFrame();
-      if (frame == null || frame.isEmpty) {
+      final captured = await _captureFrame();
+      if (captured == null || captured.isEmpty) {
         _toast(S.captureFailed, error: true);
         return;
       }
+      if (!mounted) return;
+      final frame = await showCropDialog(context, captured);
+      if (frame == null) return;
       final sep = Platform.pathSeparator;
       final oldName = path.split(sep).last;
       final newName = mkvPathFor(path).split(sep).last;
@@ -281,11 +285,14 @@ class _HomePageState extends State<HomePage> {
     setState(() => _busy = true);
     try {
       await _player.pause();
-      final frame = await _captureFrame();
-      if (frame == null || frame.isEmpty) {
+      final captured = await _captureFrame();
+      if (captured == null || captured.isEmpty) {
         _toast(S.captureFailed, error: true);
         return;
       }
+      if (!mounted) return;
+      final frame = await showCropDialog(context, captured);
+      if (frame == null) return;
       final old = _cover;
       if (old != null) {
         if (!mounted) return;

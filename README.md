@@ -13,6 +13,8 @@ thumbnail.
 2. Move to the frame you want: timeline, `Space` play/pause, `←`/`→` 5 s,
    `,`/`.` one frame back/forward.
 3. Press **Set this frame as cover** (`C`).
+4. For the next video press the folder button (`O`); the chooser opens in the
+   folder of the current video. Dropping another file works too.
 
 If the file already has a cover, the app shows the old and the new picture
 side by side and asks before replacing. The current cover is shown in the top

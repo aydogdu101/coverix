@@ -146,9 +146,13 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  /// Opens the system file chooser, starting in the folder of the current
+  /// video so the next file is one click away.
   Future<void> _pickFile() async {
-    final file = await openFile();
+    final current = _path;
+    final file = await openFile(initialDirectory: current == null ? null : File(current).parent.path);
     if (file != null) await _open(file.path);
+    _focus.requestFocus();
   }
 
   void _toast(String text, {bool error = false}) {
@@ -292,6 +296,8 @@ class _HomePageState extends State<HomePage> {
       _seekRelative(-5);
     } else if (key == LogicalKeyboardKey.arrowRight) {
       _seekRelative(5);
+    } else if (key == LogicalKeyboardKey.keyO) {
+      _pickFile();
     } else if (key == LogicalKeyboardKey.keyC) {
       _setCover();
     } else if (key == LogicalKeyboardKey.comma) {
@@ -494,7 +500,12 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              IconButton(
+                tooltip: S.openFile,
+                onPressed: _pickFile,
+                icon: const Icon(Icons.folder_open),
+              ),
+              const SizedBox(width: 8),
               Tooltip(
                 message: supported || info == null ? '' : _reasonText(info),
                 child: FilledButton.icon(

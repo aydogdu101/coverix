@@ -23,6 +23,7 @@ class S {
   static String cannotHoldCover(String? format) => _t(
       '${format ?? 'This file type'} cannot hold a cover image. Only MKV and MP4/M4V can.',
       '${format ?? 'Bu dosya türü'} içine kapak gömülemiyor. Yalnızca MKV ve MP4/M4V destekler.');
+  static String get openFile => _t('Open another video (O)', 'Başka video aç (O)');
   static String get prevFrame => _t('Previous frame (,)', 'Önceki kare (,)');
   static String get nextFrame => _t('Next frame (.)', 'Sonraki kare (.)');
   static String get playPause => _t('Play / pause (Space)', 'Oynat / duraklat (Boşluk)');

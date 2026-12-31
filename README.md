@@ -135,7 +135,7 @@ every possible step still leaves a playable file and rolls back to a
 byte-identical original.
 
 The GitHub workflow `.github/workflows/windows.yml` runs the tests on Windows,
-builds the Windows release and uploads it as the `cover-frame-windows-x64`
+builds the Windows release and uploads it as the `coverix-windows-x64`
 artifact.
 
 Set `COVER_FRAME_DEBUG=1` in the environment to print mpv's log to stdout.

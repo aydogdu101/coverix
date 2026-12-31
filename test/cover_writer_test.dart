@@ -17,9 +17,9 @@ Future<void> ffmpeg(List<String> args) async {
 }
 
 /// MD5 of every audio/video packet stream, plus any demux errors.
-Future<String> packets(String file) async {
-  final r = await Process.run(
-      'ffmpeg', ['-v', 'error', '-i', file, '-map', '0:V', '-map', '0:a', '-c', 'copy', '-f', 'streamhash', '-hash', 'md5', '-']);
+Future<String> packets(String file, {List<String> filters = const []}) async {
+  final r = await Process.run('ffmpeg',
+      ['-v', 'error', '-i', file, '-map', '0:V', '-map', '0:a', '-c', 'copy', ...filters, '-f', 'streamhash', '-hash', 'md5', '-']);
   return '${r.stdout}${r.stderr}';
 }
 
@@ -61,6 +61,9 @@ void main() {
     await ffmpeg(['-i', p('base.mkv'), '-c:v', 'wmv2', '-c:a', 'wmav2', p('t.wmv')]);
     await ffmpeg(['-i', p('base.mkv'), '-c:v', 'mpeg4', '-c:a', 'mp3', p('t.avi')]);
     await ffmpeg(['-i', p('base.mkv'), '-c:v', 'flv', '-c:a', 'mp3', '-ar', '44100', p('t.flv')]);
+    // MPEG-TS packages H.264 and AAC differently from MKV (start codes, ADTS).
+    await ffmpeg(['-i', p('base.mkv'), '-c:v', 'libx264', '-bf', '2', '-c:a', 'aac', p('t.ts')]);
+    await ffmpeg(['-i', p('base.mkv'), '-c:v', 'mpeg2video', '-c:a', 'mp2', p('t.mpg')]);
   });
 
   tearDownAll(() async {
@@ -74,7 +77,7 @@ void main() {
       final kind = (await detectContainer(p(work))).kind;
       expect(kind, isNot(ContainerKind.unsupported));
       final before = await packets(p(work));
-      expect(before, contains('#stream#'));
+      expect(before, anyOf(contains('#stream#'), contains('MD5='))); // the report's form depends on the ffmpeg version
       final hadCover = name.startsWith('withcover');
       expect((await readCover(p(work), kind)) != null, hadCover);
 
@@ -113,11 +116,14 @@ void main() {
     expect(info.formatName, 'WMV');
   }, skip: !hasFfmpeg);
 
-  for (final name in ['t.wmv', 't.avi', 't.flv']) {
+  for (final name in ['t.wmv', 't.avi', 't.flv', 't.ts', 't.mpg']) {
     test('repackages as MKV with cover, keeps packets, deletes the original: $name', () async {
       final work = 'conv_${name.replaceAll('.', '_')}.${name.split('.').last}';
       await copy(name, work);
-      final before = (await packets(p(work))).split('\n').where((l) => !l.startsWith('#')).join('\n');
+      // The TS sample is compared in one common packaging, as the app does.
+      final filters = name == 't.ts' ? ['-bsf:v', 'h264_metadata', '-bsf:a', 'aac_adtstoasc'] : <String>[];
+      final before =
+          (await packets(p(work), filters: filters)).split('\n').where((l) => !l.startsWith('#')).join('\n');
       final jpeg = Uint8List.fromList(await File(p('green.jpg')).readAsBytes());
       final out = await convertToMkvWithCover(
           ffmpeg: (await findFfmpeg())!, source: p(work), jpeg: jpeg, journalDir: p('journal'));
@@ -125,7 +131,7 @@ void main() {
       expect(await File(p(work)).exists(), isFalse);
       expect(File('$out.part').existsSync(), isFalse);
       expect((await readCover(out, ContainerKind.matroska))!.bytes, jpeg);
-      final after = (await packets(out)).split('\n').where((l) => !l.startsWith('#')).join('\n');
+      final after = (await packets(out, filters: filters)).split('\n').where((l) => !l.startsWith('#')).join('\n');
       expect(after, before);
     }, skip: !hasFfmpeg);
   }

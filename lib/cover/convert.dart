@@ -37,6 +37,36 @@ List<String> _packetLines(String report) => [
         if (l.isNotEmpty && !l.startsWith('#')) l.replaceAll(' ', ''),
     ];
 
+/// The codec names of the video and of the audio streams of [file], each in
+/// stream order, read from ffmpeg's own description of the input.
+Future<({List<String> video, List<String> audio})> _streamCodecs(String ffmpeg, String file) async {
+  final r = await Process.run(ffmpeg, ['-nostdin', '-hide_banner', '-i', file], stderrEncoding: utf8);
+  final video = <String>[], audio = <String>[];
+  final line = RegExp(r'^\s*Stream #\d+:\d+.*?: (Video|Audio): ([A-Za-z0-9_]+)');
+  for (final l in const LineSplitter().convert('${r.stderr}')) {
+    final m = line.firstMatch(l);
+    if (m != null) (m.group(1) == 'Video' ? video : audio).add(m.group(2)!);
+  }
+  return (video: video, audio: audio);
+}
+
+/// Bitstream filters that bring H.264, HEVC and AAC streams to one packaging
+/// whatever container they came from. Empty when no stream needs one.
+List<String> _normalizers(({List<String> video, List<String> audio}) codecs) => [
+      for (var i = 0; i < codecs.video.length; i++)
+        if (codecs.video[i] == 'h264') ...['-bsf:v:$i', 'h264_metadata'] else if (codecs.video[i] == 'hevc') ...['-bsf:v:$i', 'hevc_metadata'],
+      for (var i = 0; i < codecs.audio.length; i++)
+        if (codecs.audio[i] == 'aac') ...['-bsf:a:$i', 'aac_adtstoasc'],
+    ];
+
+Future<List<String>?> _hashes(String ffmpeg, String file, List<String> filters) async {
+  final r = await Process.run(ffmpeg, [
+    '-nostdin', '-hide_banner', '-v', 'error', '-i', file,
+    '-map', '0:v?', '-map', '0:a?', '-c', 'copy', ...filters, '-f', 'streamhash', '-hash', 'md5', '-',
+  ]);
+  return r.exitCode == 0 ? _packetLines('${r.stdout}') : null;
+}
+
 String mkvPathFor(String source) {
   final dot = source.lastIndexOf('.');
   final slash = source.lastIndexOf(Platform.pathSeparator);
@@ -48,7 +78,9 @@ String mkvPathFor(String source) {
 ///
 /// Audio and video are copied, not re-encoded. The original is deleted only
 /// after the new file's audio/video packets were read back and found
-/// identical (MD5 per stream) to the original's and the cover was verified;
+/// identical (MD5 per stream) to the original's and the cover was verified.
+/// Where the two containers package a codec differently (H.264, HEVC, AAC
+/// from MPEG-TS) the comparison is made on the coded data in one common form;
 /// on any failure the original is left untouched and the partial file removed.
 ///
 /// [onProgress] receives 0..1 while copying. Returns the new file's path.
@@ -71,6 +103,8 @@ Future<String> convertToMkvWithCover({
     // One pass over the source: write the MKV and hash the source packets.
     final proc = await Process.start(ffmpeg, [
       '-nostdin', '-hide_banner', '-v', 'error', '-y', '-progress', 'pipe:1',
+      // MPEG program streams leave some timestamps out; MKV needs them all.
+      '-fflags', '+genpts',
       '-i', source,
       '-map', '0:v?', '-map', '0:a?', '-map', '0:s?', '-c', 'copy', '-f', 'matroska', part,
       '-map', '0:v?', '-map', '0:a?', '-c', 'copy', '-f', 'streamhash', '-hash', 'md5', inHash,
@@ -100,10 +134,28 @@ Future<String> convertToMkvWithCover({
     if (check.exitCode != 0 || want.isEmpty || want.length != got.length) {
       throw CoverException('The repackaged file could not be verified; the original was kept.');
     }
+    var same = true;
     for (var i = 0; i < want.length; i++) {
-      if (want[i] != got[i]) {
-        throw CoverException(
-            'The repackaged file is not identical to the original (stream $i); the original was kept.');
+      if (want[i] != got[i]) same = false;
+    }
+    if (!same) {
+      // MPEG-TS and similar carry H.264/HEVC and AAC in another packaging than
+      // MKV (start codes, ADTS headers), so the same coded data gives other
+      // packet bytes. Compare again with both sides brought to one form.
+      final filters = _normalizers(await _streamCodecs(ffmpeg, source));
+      if (filters.isEmpty) {
+        throw CoverException('The repackaged file is not identical to the original; the original was kept.');
+      }
+      final a = await _hashes(ffmpeg, source, filters);
+      final b = await _hashes(ffmpeg, part, filters);
+      if (a == null || b == null || a.isEmpty || a.length != b.length) {
+        throw CoverException('The repackaged file could not be verified; the original was kept.');
+      }
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] != b[i]) {
+          throw CoverException(
+              'The repackaged file is not identical to the original (stream $i); the original was kept.');
+        }
       }
     }
 

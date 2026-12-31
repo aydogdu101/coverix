@@ -78,7 +78,9 @@ repackage the file as MKV instead. After a confirmation dialog it:
 1. copies video and audio into `<name>.mkv` in the same folder with ffmpeg
    (`-c copy`, nothing is re-encoded),
 2. reads the new file back and compares the MD5 of every audio/video packet
-   stream with the original,
+   stream with the original (for MPEG-TS, where H.264/HEVC and AAC are
+   packaged differently than in MKV, both sides are first brought to one
+   common form, so the coded data is what is compared),
 3. embeds the cover in the new file and verifies it,
 4. and only then deletes the original file.
 

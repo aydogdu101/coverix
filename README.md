@@ -68,10 +68,8 @@ otherwise).
   result is compared with the original stream by stream, the cover is
   embedded, and only then is the original deleted.
 
-On macOS, Finder has no thumbnail for MKV and WMV, so for these the cover
-is also set as the file's Finder icon. That is Finder metadata stored beside
-the file's data (on a Windows share: in an alternate data stream); the video
-itself, its size and its checksum stay the same.
+Explorer and Finder read the cover of an MP4 themselves. For MKV, Finder needs
+a thumbnail extension such as QuickLook Video.
 
 After every write the cover is read back and checked. Files whose structure
 the writer does not fully understand are refused, not modified.

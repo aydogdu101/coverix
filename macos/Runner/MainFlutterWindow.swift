@@ -40,23 +40,6 @@ class MainFlutterWindow: NSWindow {
           NSWorkspace.shared.noteFileSystemChanged((path as NSString).deletingLastPathComponent)
         }
         result(nil)
-      case "setIcon":
-        // Finder has no thumbnail for MKV or WMV, so the cover is also set as
-        // the file's Finder icon. This is Finder metadata beside the file's
-        // data (its resource fork; on a Windows share an alternate stream);
-        // the video itself is not changed.
-        guard let args = call.arguments as? [String: Any],
-          let path = args["path"] as? String,
-          let data = (args["image"] as? FlutterStandardTypedData)?.data,
-          let image = NSImage(data: data)
-        else {
-          result(false)
-          return
-        }
-        DispatchQueue.global(qos: .userInitiated).async {
-          let ok = NSWorkspace.shared.setIcon(image, forFile: path, options: [])
-          DispatchQueue.main.async { result(ok) }
-        }
       case "initialFile":
         result(AppDelegate.pendingFile)
         AppDelegate.pendingFile = nil

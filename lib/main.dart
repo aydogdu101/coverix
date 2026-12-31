@@ -200,15 +200,6 @@ class _HomePageState extends State<HomePage> {
       ));
   }
 
-  /// Finder shows no thumbnail for MKV and WMV, so on the Mac the cover is
-  /// also set as the file's Finder icon (metadata beside the file's data).
-  Future<void> _setFinderIcon(String path, Uint8List jpeg) async {
-    if (!Platform.isMacOS) return;
-    try {
-      await _window.invokeMethod<bool>('setIcon', {'path': path, 'image': jpeg});
-    } catch (_) {}
-  }
-
   bool get _canConvert => _container?.kind == ContainerKind.unsupported && _ffmpeg != null;
 
   /// For containers that cannot hold a cover: repackage as MKV (no
@@ -286,7 +277,6 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return;
       setState(() => _convertProgress = null);
       await _open(newPath);
-      await _setFinderIcon(newPath, frame);
       unawaited(_window.invokeMethod<void>('fileChanged', newPath).catchError((Object _) {}));
       await _player.pause();
       unawaited(_player.stream.duration.firstWhere((d) => d > Duration.zero).then((_) => _player.seek(position)));
@@ -348,7 +338,6 @@ class _HomePageState extends State<HomePage> {
       }
       if (!mounted) return;
       setState(() => _cover = ExistingCover(frame, 'image/jpeg', 'cover.jpg'));
-      if (info.kind != ContainerKind.mp4) await _setFinderIcon(path, frame); // Finder reads an MP4's cover itself
       unawaited(_window.invokeMethod<void>('fileChanged', path).catchError((Object _) {}));
       _toast(S.embedded);
     } catch (e) {

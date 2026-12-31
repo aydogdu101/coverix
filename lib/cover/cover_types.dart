@@ -14,7 +14,9 @@ class ExistingCover {
   final String name;
 }
 
-enum ContainerKind { matroska, mp4, unsupported }
+/// [asf] is WMV/ASF: its cover is written by making a new copy of the file
+/// (see asf_cover.dart), not in place.
+enum ContainerKind { matroska, mp4, asf, unsupported }
 
 class ContainerInfo {
   ContainerInfo(this.kind, [this.reason, this.formatName]);

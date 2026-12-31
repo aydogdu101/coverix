@@ -61,7 +61,8 @@ and are in English only.
 |---|---|---|
 | MKV (Matroska) | yes | attachment `cover.jpg` (`image/jpeg`) |
 | MP4 / M4V | yes | iTunes-style `covr` atom |
-| WMV, AVI, FLV, MOV, WebM, MPEG-TS, ... | not directly | the button becomes **Convert to MKV and set cover** (needs ffmpeg, see below) |
+| WMV / ASF | yes | `WM/Picture` attribute (the thumbnail Windows Explorer shows) |
+| AVI, FLV, MOV, WebM, MPEG-TS, MPEG, ... | not directly | the button becomes **Convert to MKV and set cover** (needs ffmpeg, see below) |
 
 Playback uses a bundled libmpv (through `media_kit`), so it does not depend on
 codecs installed on the system: H.264, HEVC, AV1, 4K, 10-bit, HDR all play.
@@ -70,7 +71,7 @@ The cover is the frame at its native resolution. For HDR video (PQ/HLG) the
 picture as rendered on screen (tone-mapped to SDR) is captured instead, at up
 to 1920 px wide, because a raw HDR frame would look wrong as a JPEG.
 
-## Files that cannot hold a cover (WMV, AVI, FLV, ...)
+## Files that cannot hold a cover (AVI, FLV, MPEG-TS, ...)
 
 These containers have no usable place for a cover, so the app offers to
 repackage the file as MKV instead. After a confirmation dialog it:
@@ -122,6 +123,15 @@ Safety:
 - Files with a structure the writer does not fully understand are refused with
   a message instead of being modified (fragmented MP4, MKV without a seek head
   or without free space next to it, size mismatches, ...).
+
+- **WMV / ASF** is the exception to "in place": all its metadata lives in a
+  header at the very start of the file, so a cover cannot be appended. A new
+  file is written next to the original (new header, then every byte after the
+  old header copied unchanged), its cover is read back and its data compared
+  byte for byte with the original, and only then does it take the original's
+  place. This takes as long as copying the file and needs free space for the
+  copy; an interruption leaves the original as it was. Digitally signed files
+  are refused.
 
 Trade-offs: each cover change makes the file grow by the size of the new cover
 (MKV: plus any other attachments; MP4: plus the size of the `moov` index), and
@@ -182,7 +192,7 @@ Set `COVER_FRAME_DEBUG=1` in the environment to print mpv's log to stdout.
 ## Layout
 
 - `lib/main.dart` - the window: player, controls, capture.
-- `lib/cover/` - container detection, cover reader/writer, journaled in-place edit, convert-to-MKV.
+- `lib/cover/` - container detection, cover readers/writers (MKV, MP4, WMV), journaled in-place edit, convert-to-MKV.
 - `lib/strings.dart` - UI text in sixteen languages.
 - `lib/backdrop.dart`, `lib/crop_dialog.dart` - window backdrop, crop step.
 - `design/` - icon source, logo, screenshot.

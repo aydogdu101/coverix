@@ -305,7 +305,26 @@ class _HomePageState extends State<HomePage> {
         );
         if (ok != true) return;
       }
-      await writeCover(path, info.kind, frame, await _journalDir());
+      // A WMV is replaced by a new copy with the cover in it, so the player
+      // has to let go of the file first and open the new one afterwards.
+      final rewrites = info.kind == ContainerKind.asf;
+      final position = _position;
+      if (rewrites) {
+        await _player.stop();
+        setState(() => _convertProgress = 0);
+      }
+      try {
+        await writeCover(path, info.kind, frame, await _journalDir(), onProgress: (v) {
+          if (mounted && rewrites) setState(() => _convertProgress = v);
+        });
+      } finally {
+        if (rewrites && mounted) {
+          setState(() => _convertProgress = null);
+          await _open(path);
+          await _player.pause();
+          unawaited(_player.stream.duration.firstWhere((d) => d > Duration.zero).then((_) => _player.seek(position)));
+        }
+      }
       if (!mounted) return;
       setState(() => _cover = ExistingCover(frame, 'image/jpeg', 'cover.jpg'));
       unawaited(_window.invokeMethod<void>('fileChanged', path).catchError((Object _) {}));
@@ -657,7 +676,7 @@ class _HomePageState extends State<HomePage> {
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.photo_camera),
                   label: Text(_convertProgress != null
-                      ? '${S.converting} ${(100 * _convertProgress!).round()}%'
+                      ? '${supported ? S.writing : S.converting} ${(100 * _convertProgress!).round()}%'
                       : !supported && _canConvert
                           ? S.convertAndSetCover
                           : S.setCover, textDirection: S.direction),

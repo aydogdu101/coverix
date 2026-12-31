@@ -3,6 +3,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:cover_frame/cover/asf_cover.dart';
 import 'package:cover_frame/cover/convert.dart';
 import 'package:cover_frame/cover/cover_io.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -110,10 +111,47 @@ void main() {
     }, skip: !hasFfmpeg);
   }
 
-  test('WMV is reported as unable to hold a cover', () async {
-    final info = await detectContainer(p('t.wmv'));
+  test('AVI is reported as unable to hold a cover', () async {
+    final info = await detectContainer(p('t.avi'));
     expect(info.kind, ContainerKind.unsupported);
-    expect(info.formatName, 'WMV');
+    expect(info.formatName, 'AVI');
+  }, skip: !hasFfmpeg);
+
+  test('WMV: embeds and replaces a cover; everything after the header is unchanged', () async {
+    await copy('t.wmv', 'cover.wmv');
+    final file = p('cover.wmv');
+    final info = await detectContainer(file);
+    expect(info.kind, ContainerKind.asf);
+    expect(await readCover(file, info.kind), isNull);
+    final before = await packets(file);
+    final lengthBefore = File(file).lengthSync();
+    for (final color in ['green', 'red']) {
+      final jpeg = Uint8List.fromList(await File(p('$color.jpg')).readAsBytes());
+      await writeCover(file, info.kind, jpeg, p('journal'));
+      final back = await readCover(file, info.kind);
+      expect(back!.bytes, jpeg, reason: color);
+      expect(back.mime, 'image/jpeg');
+      expect(await packets(file), before, reason: color);
+      expect(File('$file.coverix-part').existsSync(), isFalse);
+    }
+    // Replacing must not pile up pictures: the second cover takes the first one's place.
+    final red = File(p('red.jpg')).lengthSync(), green = File(p('green.jpg')).lengthSync();
+    expect(File(file).lengthSync() - lengthBefore, lessThan(red + 200));
+    expect(green, greaterThan(0));
+  }, skip: !hasFfmpeg);
+
+  test('WMV: an interruption before the new copy takes over leaves the original untouched', () async {
+    await copy('t.wmv', 'stop.wmv');
+    final file = p('stop.wmv');
+    final original = File(file).readAsBytesSync();
+    final jpeg = Uint8List.fromList(await File(p('green.jpg')).readAsBytes());
+    await writeAsfCover(file, jpeg, stopBeforeReplace: true);
+    expect(File(file).readAsBytesSync(), original);
+    expect(File('$file.coverix-part').existsSync(), isTrue);
+    // The next run clears the leftover and completes.
+    await writeAsfCover(file, jpeg);
+    expect((await readAsfCover(file))!.bytes, jpeg);
+    expect(File('$file.coverix-part').existsSync(), isFalse);
   }, skip: !hasFfmpeg);
 
   for (final name in ['t.wmv', 't.avi', 't.flv', 't.ts', 't.mpg']) {

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'asf_cover.dart';
 import 'cover_types.dart';
 import 'in_place_edit.dart';
 import 'matroska_cover.dart';
@@ -10,8 +11,6 @@ export 'cover_types.dart';
 
 const _noCoverFormats = {
   'avi': 'AVI',
-  'wmv': 'WMV',
-  'asf': 'ASF',
   'flv': 'FLV',
   'ts': 'MPEG-TS',
   'm2ts': 'MPEG-TS',
@@ -54,12 +53,13 @@ Future<ContainerInfo> detectContainer(String path) async {
     }
     return ContainerInfo(ContainerKind.mp4);
   }
+  if (isAsf(head)) return ContainerInfo(ContainerKind.asf);
   final name = _noCoverFormats[ext];
   return ContainerInfo(
       ContainerKind.unsupported,
       name != null
-          ? '$name files cannot hold a cover image. Only MKV and MP4/M4V can.'
-          : 'This file type cannot hold a cover image. Only MKV and MP4/M4V can.',
+          ? '$name files cannot hold a cover image. Only MKV, MP4/M4V and WMV can.'
+          : 'This file type cannot hold a cover image. Only MKV, MP4/M4V and WMV can.',
       name ?? (ext.isEmpty ? '?' : ext.toUpperCase()));
 }
 
@@ -69,6 +69,8 @@ Future<ExistingCover?> readCover(String path, ContainerKind kind) {
       return readMatroskaCover(path);
     case ContainerKind.mp4:
       return readMp4Cover(path);
+    case ContainerKind.asf:
+      return readAsfCover(path);
     case ContainerKind.unsupported:
       return Future.value(null);
   }
@@ -86,7 +88,13 @@ bool _same(Uint8List a, Uint8List b) {
 ///
 /// The edit is journaled in [journalDir]; after writing, the file is read back
 /// and, if the cover is not exactly what was written, the file is restored.
-Future<void> writeCover(String path, ContainerKind kind, Uint8List jpeg, String journalDir) async {
+///
+/// WMV/ASF is the exception: there the file is replaced by a checked new copy
+/// with the cover in its header ([onProgress] reports that copy, 0..1), so no
+/// program may have the file open while this runs.
+Future<void> writeCover(String path, ContainerKind kind, Uint8List jpeg, String journalDir,
+    {void Function(double)? onProgress}) async {
+  if (kind == ContainerKind.asf) return writeAsfCover(path, jpeg, onProgress: onProgress);
   await rollbackEdit(path, journalDir); // finish any interrupted earlier edit first
   final InPlaceEdit edit;
   switch (kind) {
@@ -94,6 +102,7 @@ Future<void> writeCover(String path, ContainerKind kind, Uint8List jpeg, String 
       edit = await planMatroskaCover(path, jpeg);
     case ContainerKind.mp4:
       edit = await planMp4Cover(path, jpeg);
+    case ContainerKind.asf:
     case ContainerKind.unsupported:
       throw CoverException('This file type cannot hold a cover image.');
   }

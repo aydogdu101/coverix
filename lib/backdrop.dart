@@ -42,8 +42,9 @@ class BackdropPainter extends CustomPainter {
             colors: [Color(0x59CC2A1C), Color(0x00CC2A1C)],
           ).createShader(all));
 
-    // The glasses span 79 x 36 icon units; make them wider than the window.
-    final k = (size.width * 1.12 / 79).clamp(size.height * .8 / 36, double.infinity);
+    // The glasses span 79 x 36 icon units; make them wider than the window
+    // Tall enough that the rims run well into the top row and the controls.
+    final k = (size.width * 1.3 / 79).clamp(size.height * 1.0 / 36, double.infinity);
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
     canvas.scale(k);

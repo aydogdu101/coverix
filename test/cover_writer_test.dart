@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:cover_frame/cover/asf_cover.dart';
+import 'package:cover_frame/cover/cancel_flag.dart';
 import 'package:cover_frame/cover/convert.dart';
 import 'package:cover_frame/cover/cover_io.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -153,6 +154,53 @@ void main() {
     expect((await readAsfCover(file))!.bytes, jpeg);
     expect(File('$file.coverix-part').existsSync(), isFalse);
   }, skip: !hasFfmpeg);
+
+  test('a cancelled conversion leaves the original and no partial file', () async {
+    await copy('t.ts', 'cancel.ts');
+    final before = await File(p('cancel.ts')).readAsBytes();
+    final cancel = CancelFlag();
+    await expectLater(
+      convertToMkvWithCover(
+        ffmpeg: (await findFfmpeg())!,
+        source: p('cancel.ts'),
+        jpeg: await File(p('green.jpg')).readAsBytes(),
+        journalDir: p('journal'),
+        duration: const Duration(seconds: 4),
+        // The copy is written by now; stop before it is accepted.
+        onProgress: (_) => cancel.cancel(),
+        cancel: cancel,
+      ),
+      throwsA(isA<CoverException>()),
+    );
+    expect(await File(p('cancel.ts')).readAsBytes(), before);
+    expect(await File(p('cancel.mkv')).exists(), isFalse);
+    expect(await File(p('cancel.mkv.part')).exists(), isFalse);
+  }, skip: !hasFfmpeg);
+
+  test('cancelling ends a running ffmpeg at once', () async {
+    await copy('t.ts', 'running.ts');
+    // Stands in for a conversion that would take minutes: reads in real time.
+    final slow = File(p('slow_ffmpeg.sh'));
+    final real = (await findFfmpeg())!;
+    await slow.writeAsString('#!/bin/sh\nexec "$real" -stream_loop -1 -re "\$@"\n');
+    await Process.run('chmod', ['+x', slow.path]);
+    final cancel = CancelFlag();
+    final watch = Stopwatch()..start();
+    Future<void>.delayed(const Duration(seconds: 1), cancel.cancel);
+    await expectLater(
+      convertToMkvWithCover(
+        ffmpeg: slow.path,
+        source: p('running.ts'),
+        jpeg: await File(p('green.jpg')).readAsBytes(),
+        journalDir: p('journal'),
+        cancel: cancel,
+      ),
+      throwsA(isA<CoverException>()),
+    );
+    expect(watch.elapsed, lessThan(const Duration(seconds: 3)));
+    expect(await File(p('running.ts')).exists(), isTrue);
+    expect(await File(p('running.mkv.part')).exists(), isFalse);
+  }, skip: !hasFfmpeg || Platform.isWindows);
 
   for (final name in ['t.wmv', 't.avi', 't.flv', 't.ts', 't.mpg']) {
     test('repackages as MKV with cover, keeps packets, deletes the original: $name', () async {

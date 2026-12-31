@@ -1,7 +1,7 @@
 import Cocoa
 import FlutterMacOS
 
-class MainFlutterWindow: NSWindow {
+class MainFlutterWindow: NSWindow, NSWindowDelegate {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     let windowFrame = self.frame
@@ -48,7 +48,15 @@ class MainFlutterWindow: NSWindow {
       }
     }
     AppDelegate.channel = channel
+    self.delegate = self
 
     super.awakeFromNib()
+  }
+
+  /// Closing the window quits the app; go through "quit" while the window is
+  /// still there, so the app can ask about unfinished jobs.
+  func windowShouldClose(_ sender: NSWindow) -> Bool {
+    NSApp.terminate(nil)
+    return false
   }
 }

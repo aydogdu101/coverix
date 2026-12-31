@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'cancel_flag.dart';
 import 'cover_types.dart';
 import 'in_place_edit.dart';
 import 'matroska_cover.dart';
@@ -59,12 +60,25 @@ List<String> _normalizers(({List<String> video, List<String> audio}) codecs) => 
         if (codecs.audio[i] == 'aac') ...['-bsf:a:$i', 'aac_adtstoasc'],
     ];
 
-Future<List<String>?> _hashes(String ffmpeg, String file, List<String> filters) async {
-  final r = await Process.run(ffmpeg, [
+/// Runs ffmpeg to its end and returns what it printed; [cancel] can end it.
+Future<({int exitCode, String stdout})> _run(String ffmpeg, List<String> args, CancelFlag? cancel) async {
+  final proc = await Process.start(ffmpeg, args);
+  cancel?.watch(proc);
+  final out = proc.stdout.transform(utf8.decoder).join();
+  final err = proc.stderr.drain<void>();
+  final code = await proc.exitCode;
+  await err;
+  final text = await out;
+  cancel?.check();
+  return (exitCode: code, stdout: text);
+}
+
+Future<List<String>?> _hashes(String ffmpeg, String file, List<String> filters, CancelFlag? cancel) async {
+  final r = await _run(ffmpeg, [
     '-nostdin', '-hide_banner', '-v', 'error', '-i', file,
     '-map', '0:v?', '-map', '0:a?', '-c', 'copy', ...filters, '-f', 'streamhash', '-hash', 'md5', '-',
-  ]);
-  return r.exitCode == 0 ? _packetLines('${r.stdout}') : null;
+  ], cancel);
+  return r.exitCode == 0 ? _packetLines(r.stdout) : null;
 }
 
 String mkvPathFor(String source) {
@@ -83,7 +97,8 @@ String mkvPathFor(String source) {
 /// from MPEG-TS) the comparison is made on the coded data in one common form;
 /// on any failure the original is left untouched and the partial file removed.
 ///
-/// [onProgress] receives 0..1 while copying. Returns the new file's path.
+/// [onProgress] receives 0..1 while copying. [cancel] stops the work up to the
+/// moment the new file is in place. Returns the new file's path.
 Future<String> convertToMkvWithCover({
   required String ffmpeg,
   required String source,
@@ -91,6 +106,7 @@ Future<String> convertToMkvWithCover({
   required String journalDir,
   Duration? duration,
   void Function(double)? onProgress,
+  CancelFlag? cancel,
 }) async {
   final target = mkvPathFor(source);
   if (await File(target).exists() || await Directory(target).exists()) {
@@ -109,6 +125,7 @@ Future<String> convertToMkvWithCover({
       '-map', '0:v?', '-map', '0:a?', '-map', '0:s?', '-c', 'copy', '-f', 'matroska', part,
       '-map', '0:v?', '-map', '0:a?', '-c', 'copy', '-f', 'streamhash', '-hash', 'md5', inHash,
     ]);
+    cancel?.watch(proc);
     final errors = StringBuffer();
     final errDone = proc.stderr.transform(utf8.decoder).forEach(errors.write);
     final outDone = proc.stdout.transform(utf8.decoder).transform(const LineSplitter()).forEach((line) {
@@ -120,17 +137,18 @@ Future<String> convertToMkvWithCover({
     });
     final code = await proc.exitCode;
     await Future.wait([errDone, outDone]);
+    cancel?.check();
     if (code != 0) {
       throw CoverException('Could not repackage this file as MKV: ${errors.toString().trim()}');
     }
 
     // Read the new file back and compare its packets with the source's.
-    final check = await Process.run(ffmpeg, [
+    final check = await _run(ffmpeg, [
       '-nostdin', '-hide_banner', '-v', 'error', '-i', part,
       '-map', '0:v?', '-map', '0:a?', '-c', 'copy', '-f', 'streamhash', '-hash', 'md5', '-',
-    ]);
+    ], cancel);
     final want = _packetLines(await File(inHash).readAsString());
-    final got = _packetLines('${check.stdout}');
+    final got = _packetLines(check.stdout);
     if (check.exitCode != 0 || want.isEmpty || want.length != got.length) {
       throw CoverException('The repackaged file could not be verified; the original was kept.');
     }
@@ -146,8 +164,8 @@ Future<String> convertToMkvWithCover({
       if (filters.isEmpty) {
         throw CoverException('The repackaged file is not identical to the original; the original was kept.');
       }
-      final a = await _hashes(ffmpeg, source, filters);
-      final b = await _hashes(ffmpeg, part, filters);
+      final a = await _hashes(ffmpeg, source, filters, cancel);
+      final b = await _hashes(ffmpeg, part, filters, cancel);
       if (a == null || b == null || a.isEmpty || a.length != b.length) {
         throw CoverException('The repackaged file could not be verified; the original was kept.');
       }
@@ -167,6 +185,7 @@ Future<String> convertToMkvWithCover({
       throw CoverException('The cover could not be verified in the new file; the original was kept.');
     }
 
+    cancel?.check();
     await File(part).rename(target);
   } catch (_) {
     try {

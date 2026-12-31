@@ -41,6 +41,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Previous frame (,)",
     'nextFrame': "Next frame (.)",
     'playPause': "Play / pause (Space)",
+    'jobsLeft': "Jobs left: {0}",
+    'queued': "Added to the queue. You can open the next video.",
+    'stillWorking': "This video is still being processed.",
+    'quitTitle': "Quit before the work is done?",
+    'quitBody': "Jobs left: {0}. Videos that are not finished stay as they were.",
+    'quit': "Quit",
   },
   'tr': {
     'dropHint': "Bir videoyu buraya bırak",
@@ -76,6 +82,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Önceki kare (,)",
     'nextFrame': "Sonraki kare (.)",
     'playPause': "Oynat / duraklat (Boşluk)",
+    'jobsLeft': "Kalan iş: {0}",
+    'queued': "Sıraya alındı. Sonraki videoya geçebilirsin.",
+    'stillWorking': "Bu video hâlâ işleniyor.",
+    'quitTitle': "İşler bitmeden çıkılsın mı?",
+    'quitBody': "Kalan iş: {0}. Bitmeyen videolar eski hâliyle kalır.",
+    'quit': "Çık",
   },
   'de': {
     'dropHint': "Video hierher ziehen",
@@ -111,6 +123,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Vorheriges Bild (,)",
     'nextFrame': "Nächstes Bild (.)",
     'playPause': "Wiedergabe / Pause (Leertaste)",
+    'jobsLeft': "Verbleibende Aufgaben: {0}",
+    'queued': "Zur Warteschlange hinzugefügt. Du kannst das nächste Video öffnen.",
+    'stillWorking': "Dieses Video wird noch verarbeitet.",
+    'quitTitle': "Beenden, bevor alles fertig ist?",
+    'quitBody': "Verbleibende Aufgaben: {0}. Nicht fertige Videos bleiben unverändert.",
+    'quit': "Beenden",
   },
   'es': {
     'dropHint': "Suelta un vídeo aquí",
@@ -146,6 +164,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Fotograma anterior (,)",
     'nextFrame': "Fotograma siguiente (.)",
     'playPause': "Reproducir / pausar (Espacio)",
+    'jobsLeft': "Tareas pendientes: {0}",
+    'queued': "Añadido a la cola. Puedes abrir el siguiente vídeo.",
+    'stillWorking': "Este vídeo todavía se está procesando.",
+    'quitTitle': "¿Salir antes de terminar?",
+    'quitBody': "Tareas pendientes: {0}. Los vídeos sin terminar quedan como estaban.",
+    'quit': "Salir",
   },
   'fr': {
     'dropHint': "Déposez une vidéo ici",
@@ -181,6 +205,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Image précédente (,)",
     'nextFrame': "Image suivante (.)",
     'playPause': "Lecture / pause (Espace)",
+    'jobsLeft': "Tâches restantes : {0}",
+    'queued': "Ajouté à la file d’attente. Vous pouvez ouvrir la vidéo suivante.",
+    'stillWorking': "Cette vidéo est encore en cours de traitement.",
+    'quitTitle': "Quitter avant la fin ?",
+    'quitBody': "Tâches restantes : {0}. Les vidéos non terminées restent telles quelles.",
+    'quit': "Quitter",
   },
   'pt': {
     'dropHint': "Solte um vídeo aqui",
@@ -216,6 +246,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Quadro anterior (,)",
     'nextFrame': "Próximo quadro (.)",
     'playPause': "Reproduzir / pausar (Espaço)",
+    'jobsLeft': "Tarefas restantes: {0}",
+    'queued': "Adicionado à fila. Você já pode abrir o próximo vídeo.",
+    'stillWorking': "Este vídeo ainda está sendo processado.",
+    'quitTitle': "Sair antes de terminar?",
+    'quitBody': "Tarefas restantes: {0}. Os vídeos não concluídos ficam como estavam.",
+    'quit': "Sair",
   },
   'ru': {
     'dropHint': "Перетащите видео сюда",
@@ -251,6 +287,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Предыдущий кадр (,)",
     'nextFrame': "Следующий кадр (.)",
     'playPause': "Воспроизведение / пауза (Пробел)",
+    'jobsLeft': "Осталось заданий: {0}",
+    'queued': "Добавлено в очередь. Можно открыть следующее видео.",
+    'stillWorking': "Это видео ещё обрабатывается.",
+    'quitTitle': "Выйти, не дождавшись окончания?",
+    'quitBody': "Осталось заданий: {0}. Незавершённые видео останутся без изменений.",
+    'quit': "Выйти",
   },
   'id': {
     'dropHint': "Letakkan video di sini",
@@ -286,6 +328,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "Frame sebelumnya (,)",
     'nextFrame': "Frame berikutnya (.)",
     'playPause': "Putar / jeda (Spasi)",
+    'jobsLeft': "Tugas tersisa: {0}",
+    'queued': "Ditambahkan ke antrean. Anda bisa membuka video berikutnya.",
+    'stillWorking': "Video ini masih diproses.",
+    'quitTitle': "Keluar sebelum selesai?",
+    'quitBody': "Tugas tersisa: {0}. Video yang belum selesai tetap seperti semula.",
+    'quit': "Keluar",
   },
   'zh': {
     'dropHint': "将视频拖到这里",
@@ -321,6 +369,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "上一帧 (,)",
     'nextFrame': "下一帧 (.)",
     'playPause': "播放 / 暂停（空格）",
+    'jobsLeft': "剩余任务：{0}",
+    'queued': "已加入队列，可以打开下一个视频。",
+    'stillWorking': "此视频仍在处理中。",
+    'quitTitle': "任务尚未完成，要退出吗？",
+    'quitBody': "剩余任务：{0}。未完成的视频将保持原样。",
+    'quit': "退出",
   },
   'ja': {
     'dropHint': "ここに動画をドロップ",
@@ -356,6 +410,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "前のフレーム (,)",
     'nextFrame': "次のフレーム (.)",
     'playPause': "再生 / 一時停止（スペース）",
+    'jobsLeft': "残りの処理: {0}",
+    'queued': "キューに追加しました。次の動画を開けます。",
+    'stillWorking': "この動画はまだ処理中です。",
+    'quitTitle': "処理が終わる前に終了しますか？",
+    'quitBody': "残りの処理: {0}。終わっていない動画は元のまま残ります。",
+    'quit': "終了",
   },
   'hi': {
     'dropHint': "वीडियो यहाँ छोड़ें",
@@ -391,6 +451,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "पिछला फ़्रेम (,)",
     'nextFrame': "अगला फ़्रेम (.)",
     'playPause': "चलाएँ / रोकें (Space)",
+    'jobsLeft': "बचे हुए काम: {0}",
+    'queued': "कतार में जोड़ा गया। आप अगला वीडियो खोल सकते हैं।",
+    'stillWorking': "इस वीडियो पर अभी काम चल रहा है।",
+    'quitTitle': "काम पूरा होने से पहले बंद करें?",
+    'quitBody': "बचे हुए काम: {0}। अधूरे वीडियो पहले जैसे ही रहेंगे।",
+    'quit': "बंद करें",
   },
   'mr': {
     'dropHint': "व्हिडिओ येथे टाका",
@@ -426,6 +492,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "मागील फ्रेम (,)",
     'nextFrame': "पुढील फ्रेम (.)",
     'playPause': "चालवा / थांबवा (Space)",
+    'jobsLeft': "उरलेली कामे: {0}",
+    'queued': "रांगेत जोडले. तुम्ही पुढचा व्हिडिओ उघडू शकता.",
+    'stillWorking': "या व्हिडिओवर अजून काम सुरू आहे.",
+    'quitTitle': "काम पूर्ण होण्याआधी बंद करायचे?",
+    'quitBody': "उरलेली कामे: {0}. अपूर्ण व्हिडिओ पूर्वीसारखेच राहतील.",
+    'quit': "बंद करा",
   },
   'bn': {
     'dropHint': "ভিডিও এখানে ছাড়ুন",
@@ -461,6 +533,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "আগের ফ্রেম (,)",
     'nextFrame': "পরের ফ্রেম (.)",
     'playPause': "চালান / থামান (Space)",
+    'jobsLeft': "বাকি কাজ: {0}",
+    'queued': "সারিতে যোগ করা হয়েছে। আপনি পরের ভিডিও খুলতে পারেন।",
+    'stillWorking': "এই ভিডিওর কাজ এখনও চলছে।",
+    'quitTitle': "কাজ শেষ হওয়ার আগে বন্ধ করবেন?",
+    'quitBody': "বাকি কাজ: {0}। অসমাপ্ত ভিডিওগুলো আগের মতোই থাকবে।",
+    'quit': "বন্ধ করুন",
   },
   'ar': {
     'dropHint': "أفلت فيديو هنا",
@@ -496,6 +574,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "الإطار السابق (,)",
     'nextFrame': "الإطار التالي (.)",
     'playPause': "تشغيل / إيقاف مؤقت (مسافة)",
+    'jobsLeft': "المهام المتبقية: {0}",
+    'queued': "أُضيف إلى قائمة الانتظار. يمكنك فتح الفيديو التالي.",
+    'stillWorking': "ما زالت معالجة هذا الفيديو جارية.",
+    'quitTitle': "هل تريد الخروج قبل انتهاء العمل؟",
+    'quitBody': "المهام المتبقية: {0}. تبقى الفيديوهات غير المكتملة كما كانت.",
+    'quit': "خروج",
   },
   'fa': {
     'dropHint': "ویدیو را اینجا رها کنید",
@@ -531,6 +615,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "فریم قبلی (,)",
     'nextFrame': "فریم بعدی (.)",
     'playPause': "پخش / مکث (Space)",
+    'jobsLeft': "کارهای باقی‌مانده: {0}",
+    'queued': "به صف اضافه شد. می‌توانید ویدیوی بعدی را باز کنید.",
+    'stillWorking': "این ویدیو هنوز در حال پردازش است.",
+    'quitTitle': "پیش از پایان کار خارج می‌شوید؟",
+    'quitBody': "کارهای باقی‌مانده: {0}. ویدیوهای ناتمام همان‌طور که بودند می‌مانند.",
+    'quit': "خروج",
   },
   'ur': {
     'dropHint': "ویڈیو یہاں چھوڑیں",
@@ -566,6 +656,12 @@ const Map<String, Map<String, String>> _strings = {
     'prevFrame': "پچھلا فریم (,)",
     'nextFrame': "اگلا فریم (.)",
     'playPause': "چلائیں / روکیں (Space)",
+    'jobsLeft': "باقی کام: {0}",
+    'queued': "قطار میں شامل کر دیا گیا۔ آپ اگلی ویڈیو کھول سکتے ہیں۔",
+    'stillWorking': "اس ویڈیو پر ابھی کام جاری ہے۔",
+    'quitTitle': "کام مکمل ہونے سے پہلے بند کریں؟",
+    'quitBody': "باقی کام: {0}۔ نامکمل ویڈیوز پہلے جیسی ہی رہیں گی۔",
+    'quit': "بند کریں",
   },
 };
 
@@ -628,6 +724,12 @@ class S {
   static String get prevFrame => _t('prevFrame');
   static String get nextFrame => _t('nextFrame');
   static String get playPause => _t('playPause');
+  static String jobsLeft(int n) => _t('jobsLeft', '$n');
+  static String get queued => _t('queued');
+  static String get stillWorking => _t('stillWorking');
+  static String get quitTitle => _t('quitTitle');
+  static String quitBody(int n) => _t('quitBody', '$n');
+  static String get quit => _t('quit');
 
   /// Every language's strings, for the completeness test.
   static Map<String, Map<String, String>> get table => _strings;

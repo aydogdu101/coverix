@@ -17,6 +17,7 @@ import 'package:path_provider/path_provider.dart';
 import 'backdrop.dart';
 import 'cover/convert.dart';
 import 'cover/cover_io.dart';
+import 'cover_queue.dart';
 import 'crop_dialog.dart';
 import 'strings.dart';
 import 'window_buttons.dart';
@@ -96,7 +97,9 @@ class _HomePageState extends State<HomePage> {
   double? _scrubPending;
   int _openToken = 0;
   String? _ffmpeg;
-  double? _convertProgress;
+  late final _queue = CoverQueue(onDone: _jobDone, onFailed: _jobFailed);
+  late final AppLifecycleListener _lifecycle;
+  bool _askingToQuit = false;
 
   @override
   void initState() {
@@ -113,6 +116,10 @@ class _HomePageState extends State<HomePage> {
       // ignore: avoid_print
       _subs.add(_player.stream.log.listen((l) => print('mpv [${l.prefix}] ${l.level}: ${l.text.trimRight()}')));
     }
+    _queue.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _lifecycle = AppLifecycleListener(onExitRequested: _exitRequested);
     findFfmpeg().then((f) {
       if (mounted) setState(() => _ffmpeg = f);
     });
@@ -133,6 +140,7 @@ class _HomePageState extends State<HomePage> {
     for (final s in _subs) {
       s.cancel();
     }
+    _lifecycle.dispose();
     _player.dispose();
     _focus.dispose();
     super.dispose();
@@ -144,6 +152,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _open(String path) async {
+    final job = _queue.jobFor(path);
+    if (job != null && job.rewrites) {
+      _toast(S.stillWorking);
+      return;
+    }
     final token = ++_openToken;
     setState(() {
       _path = path;
@@ -160,6 +173,8 @@ class _HomePageState extends State<HomePage> {
     // the video is drawn and the controls respond right away.
     unawaited(_window.invokeMethod<void>('activate').catchError((Object _) {}));
     try {
+      // A cover being written right now is no interrupted edit: let it finish.
+      await job?.done;
       final recovered = await recoverIfNeeded(path, await _journalDir());
       final info = await detectContainer(path);
       final cover = await readCover(path, info.kind);
@@ -207,7 +222,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _convertAndSetCover() async {
     final path = _path;
     final ffmpeg = _ffmpeg;
-    if (path == null || ffmpeg == null || _busy) return;
+    if (path == null || ffmpeg == null || _busy || _queue.jobFor(path) != null) return;
     setState(() => _busy = true);
     try {
       await _player.pause();
@@ -249,45 +264,24 @@ class _HomePageState extends State<HomePage> {
         ),
       );
       if (ok != true) return;
-      final position = _position;
+      final journalDir = await _journalDir();
       final duration = _duration;
-      // Let go of the file so it can be deleted afterwards (Windows).
-      await _player.stop();
-      setState(() => _convertProgress = 0);
-      final String newPath;
-      try {
-        newPath = await convertToMkvWithCover(
+      await _enqueue(CoverJob(
+        path: path,
+        rewrites: true,
+        converts: true,
+        run: (job) => convertToMkvWithCover(
           ffmpeg: ffmpeg,
           source: path,
           jpeg: frame,
-          journalDir: await _journalDir(),
+          journalDir: journalDir,
           duration: duration,
-          onProgress: (v) {
-            if (mounted) setState(() => _convertProgress = v);
-          },
-        );
-      } catch (e) {
-        // Whatever happened, show whichever file is still there.
-        final still = await File(path).exists() ? path : mkvPathFor(path);
-        if (mounted) setState(() => _convertProgress = null);
-        await _open(still);
-        _toast('${S.convertFailed} $e', error: true);
-        return;
-      }
-      if (!mounted) return;
-      setState(() => _convertProgress = null);
-      await _open(newPath);
-      unawaited(_window.invokeMethod<void>('fileChanged', newPath).catchError((Object _) {}));
-      await _player.pause();
-      unawaited(_player.stream.duration.firstWhere((d) => d > Duration.zero).then((_) => _player.seek(position)));
-      _toast(S.converted(newName));
+          onProgress: (v) => _queue.setProgress(job, v),
+          cancel: job.cancel,
+        ),
+      ));
     } finally {
-      if (mounted) {
-        setState(() {
-          _busy = false;
-          _convertProgress = null;
-        });
-      }
+      if (mounted) setState(() => _busy = false);
       _focus.requestFocus();
     }
   }
@@ -296,6 +290,7 @@ class _HomePageState extends State<HomePage> {
     final path = _path;
     final info = _container;
     if (path == null || info == null || info.kind == ContainerKind.unsupported || _busy) return;
+    if (_queue.jobFor(path) != null) return;
     setState(() => _busy = true);
     try {
       await _player.pause();
@@ -316,35 +311,93 @@ class _HomePageState extends State<HomePage> {
         );
         if (ok != true) return;
       }
-      // A WMV is replaced by a new copy with the cover in it, so the player
-      // has to let go of the file first and open the new one afterwards.
-      final rewrites = info.kind == ContainerKind.asf;
-      final position = _position;
-      if (rewrites) {
-        await _player.stop();
-        setState(() => _convertProgress = 0);
-      }
-      try {
-        await writeCover(path, info.kind, frame, await _journalDir(), onProgress: (v) {
-          if (mounted && rewrites) setState(() => _convertProgress = v);
-        });
-      } finally {
-        if (rewrites && mounted) {
-          setState(() => _convertProgress = null);
-          await _open(path);
-          await _player.pause();
-          unawaited(_player.stream.duration.firstWhere((d) => d > Duration.zero).then((_) => _player.seek(position)));
-        }
-      }
-      if (!mounted) return;
-      setState(() => _cover = ExistingCover(frame, 'image/jpeg', 'cover.jpg'));
-      unawaited(_window.invokeMethod<void>('fileChanged', path).catchError((Object _) {}));
-      _toast(S.embedded);
+      final journalDir = await _journalDir();
+      await _enqueue(CoverJob(
+        path: path,
+        // A WMV is replaced by a new copy with the cover in it.
+        rewrites: info.kind == ContainerKind.asf,
+        converts: false,
+        run: (job) async {
+          await writeCover(path, info.kind, frame, journalDir, onProgress: (v) {
+            job.cancel.check();
+            _queue.setProgress(job, v);
+          });
+          return path;
+        },
+      ));
     } catch (e) {
       _toast('${S.writeFailed} $e', error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
       _focus.requestFocus();
+    }
+  }
+
+  /// Hands [job] to the queue. A job that replaces or deletes the file needs
+  /// it closed (Windows insists), so the window is then ready for the next one.
+  Future<void> _enqueue(CoverJob job) async {
+    if (job.rewrites && _path == job.path) {
+      ++_openToken;
+      await _player.stop();
+      if (!mounted) return;
+      setState(() {
+        _path = null;
+        _container = null;
+        _cover = null;
+        _coverError = null;
+      });
+    }
+    if (_queue.add(job) && job.rewrites) _toast(S.queued);
+  }
+
+  Future<void> _jobDone(CoverJob job, String result) async {
+    unawaited(_window.invokeMethod<void>('fileChanged', result).catchError((Object _) {}));
+    final name = result.split(Platform.pathSeparator).last;
+    _toast(job.converts
+        ? S.converted(name)
+        : _path == job.path
+            ? S.embedded
+            : '$name: ${S.embedded}');
+    if (_path != result) return;
+    // Show what the file really holds now.
+    try {
+      final info = await detectContainer(result);
+      final cover = await readCover(result, info.kind);
+      if (mounted && _path == result) setState(() => _cover = cover);
+    } catch (_) {}
+  }
+
+  void _jobFailed(CoverJob job, Object error) {
+    final name = job.path.split(Platform.pathSeparator).last;
+    _toast('$name: ${job.converts ? S.convertFailed : S.writeFailed} $error', error: true);
+  }
+
+  /// Quitting with unfinished jobs is asked about first; then the jobs are
+  /// stopped cleanly, so no half-written copy is left next to a video.
+  Future<ui.AppExitResponse> _exitRequested() async {
+    if (_queue.left == 0) return ui.AppExitResponse.exit;
+    if (_askingToQuit || !mounted) return ui.AppExitResponse.cancel;
+    _askingToQuit = true;
+    try {
+      final quit = await showDialog<bool>(
+        context: context,
+        builder: (_) => ListenableBuilder(
+          listenable: _queue,
+          builder: (context, _) => AlertDialog(
+            title: Text(S.quitTitle),
+            content: Text(S.quitBody(_queue.left)),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(context, true), child: Text(S.quit)),
+              FilledButton(onPressed: () => Navigator.pop(context, false), child: Text(S.cancel)),
+            ],
+          ),
+        ),
+      );
+      if (quit != true) return ui.AppExitResponse.cancel;
+      await _queue.stop().timeout(const Duration(seconds: 15), onTimeout: () {});
+      return ui.AppExitResponse.exit;
+    } finally {
+      _askingToQuit = false;
     }
   }
 
@@ -478,6 +531,7 @@ class _HomePageState extends State<HomePage> {
                 children: [
                   _topBar(),
                   Expanded(child: _path == null ? _emptyState() : _videoArea()),
+                  if (_queue.left > 0) _queueStrip(),
                   if (_path != null) _controls(),
                 ],
               ),
@@ -597,6 +651,41 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// What is being written in the background and how many jobs are left.
+  Widget _queueStrip() {
+    final job = _queue.current;
+    if (job == null) return const SizedBox.shrink();
+    final name = job.path.split(Platform.pathSeparator).last;
+    final action = job.converts ? S.converting : S.writing;
+    return Container(
+      color: const Color(0xB30A0D1F),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LinearProgressIndicator(value: job.rewrites ? job.progress : null, minHeight: 2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    job.rewrites ? '$action ${(100 * job.progress).round()}% · $name' : '$action · $name',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(S.jobsLeft(_queue.left),
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.white)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _controls() {
     final info = _container;
     final supported = info != null && info.kind != ContainerKind.unsupported;
@@ -693,7 +782,7 @@ class _HomePageState extends State<HomePage> {
               Tooltip(
                 message: supported || info == null ? '' : _reasonText(info),
                 child: FilledButton.icon(
-                  onPressed: _busy
+                  onPressed: _busy || _queue.jobFor(_path!) != null
                       ? null
                       : supported
                           ? _setCover
@@ -703,11 +792,7 @@ class _HomePageState extends State<HomePage> {
                   icon: _busy
                       ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.photo_camera),
-                  label: Text(_convertProgress != null
-                      ? '${supported ? S.writing : S.converting} ${(100 * _convertProgress!).round()}%'
-                      : !supported && _canConvert
-                          ? S.convertAndSetCover
-                          : S.setCover, textDirection: S.direction),
+                  label: Text(!supported && _canConvert ? S.convertAndSetCover : S.setCover, textDirection: S.direction),
                 ),
               ),
             ],

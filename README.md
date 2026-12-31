@@ -27,6 +27,15 @@ right corner of the video.
 The interface is Turkish when the system language is Turkish, English
 otherwise.
 
+## Languages
+
+The interface follows the system language; there is no setting. Supported:
+English, German, Spanish, Turkish, Arabic, Persian, Chinese (Simplified),
+Hindi, French, Bengali, Portuguese, Russian, Urdu, Indonesian, Japanese and
+Marathi. Any other system language gets English. Arabic, Persian and Urdu
+are laid out right to left. Reasons a file is refused come from the writer
+and are in English only.
+
 ## Supported files
 
 | Container | Cover | How it is stored |

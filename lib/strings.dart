@@ -1,53 +1,617 @@
 import 'dart:io';
+import 'dart:ui';
 
-/// UI strings. Turkish when the system language is Turkish, English otherwise.
+/// UI strings in sixteen languages. There is no language setting: the first
+/// of the system's preferred languages that is listed here is used, English
+/// otherwise. Arabic, Persian and Urdu are laid out right to left.
+///
+/// {0} and {1} are filled in by the getters below.
+const Map<String, Map<String, String>> _strings = {
+  'en': {
+    'dropHint': "Drop a video here",
+    'dropSubHint': "or click to choose a file",
+    'setCover': "Set this frame as cover (C)",
+    'currentCover': "Current cover",
+    'replaceTitle': "Replace the existing cover?",
+    'oldCover': "Existing cover",
+    'newCover': "New cover",
+    'replace': "Replace",
+    'cancel': "Cancel",
+    'embedded': "Cover embedded in the file.",
+    'captureFailed': "Could not capture the frame.",
+    'writeFailed': "Cover was not written:",
+    'recovered': "An interrupted earlier edit of this file was undone.",
+    'thisFileType': "This file type",
+    'cannotHoldCover': "{0} cannot hold a cover image. Only MKV and MP4/M4V can.",
+    'openFile': "Open another video (O)",
+    'convertAndSetCover': "Convert to MKV and set cover (C)",
+    'convertHint': "{0} cannot hold a cover; it can be converted to MKV first.",
+    'convertTitle': "Convert to MKV and delete the original?",
+    'convertBody':
+        "“{0}” will be repackaged as “{1}” in the same folder (video and audio are copied, not re-encoded) and this frame will be embedded as its cover.\n\nAfter the new file has been checked against the original, “{0}” is deleted. This cannot be undone.",
+    'convert': "Convert and delete",
+    'converting': "Converting",
+    'converted': "Saved as {0} with the cover; the original was deleted.",
+    'convertFailed': "Not converted:",
+    'cropTitle': "Choose the part to use as cover",
+    'cropHint': "Drag the frame to move it, drag a corner or scroll to resize.",
+    'useWholeFrame': "Use whole frame",
+    'useCrop': "Use this part",
+    'prevFrame': "Previous frame (,)",
+    'nextFrame': "Next frame (.)",
+    'playPause': "Play / pause (Space)",
+  },
+  'tr': {
+    'dropHint': "Bir videoyu buraya bırak",
+    'dropSubHint': "ya da tıklayıp dosya seç",
+    'setCover': "Bu kareyi kapak yap (C)",
+    'currentCover': "Şimdiki kapak",
+    'replaceTitle': "Var olan kapak değiştirilsin mi?",
+    'oldCover': "Var olan kapak",
+    'newCover': "Yeni kapak",
+    'replace': "Değiştir",
+    'cancel': "Vazgeç",
+    'embedded': "Kapak dosyaya gömüldü.",
+    'captureFailed': "Kare alınamadı.",
+    'writeFailed': "Kapak yazılamadı:",
+    'recovered': "Bu dosyada yarıda kalmış önceki yazma geri alındı.",
+    'thisFileType': "Bu dosya türü",
+    'cannotHoldCover': "{0} içine kapak gömülemiyor. Yalnızca MKV ve MP4/M4V destekler.",
+    'openFile': "Başka video aç (O)",
+    'convertAndSetCover': "MKV'ye çevir ve kapak yap (C)",
+    'convertHint': "{0} içine kapak gömülemiyor; MKV'ye çevrilerek yapılır.",
+    'convertTitle': "MKV'ye çevrilip asıl dosya silinsin mi?",
+    'convertBody':
+        "“{0}”, aynı klasörde “{1}” olarak yeniden paketlenecek (görüntü ve ses kopyalanır, yeniden kodlanmaz) ve bu kare kapak olarak gömülecek.\n\nYeni dosya aslıyla karşılaştırılıp doğrulandıktan sonra “{0}” silinir. Bu geri alınamaz.",
+    'convert': "Çevir ve sil",
+    'converting': "Çevriliyor",
+    'converted': "{0} olarak kaydedildi, kapak gömüldü; asıl dosya silindi.",
+    'convertFailed': "Çevrilemedi:",
+    'cropTitle': "Kapak olacak bölümü seç",
+    'cropHint': "Çerçeveyi sürükleyerek taşı; köşesinden çekerek ya da kaydırarak boyutlandır.",
+    'useWholeFrame': "Tüm kareyi kullan",
+    'useCrop': "Bu bölümü kullan",
+    'prevFrame': "Önceki kare (,)",
+    'nextFrame': "Sonraki kare (.)",
+    'playPause': "Oynat / duraklat (Boşluk)",
+  },
+  'de': {
+    'dropHint': "Video hierher ziehen",
+    'dropSubHint': "oder klicken, um eine Datei zu wählen",
+    'setCover': "Dieses Bild als Cover setzen (C)",
+    'currentCover': "Aktuelles Cover",
+    'replaceTitle': "Vorhandenes Cover ersetzen?",
+    'oldCover': "Vorhandenes Cover",
+    'newCover': "Neues Cover",
+    'replace': "Ersetzen",
+    'cancel': "Abbrechen",
+    'embedded': "Cover wurde in die Datei eingebettet.",
+    'captureFailed': "Das Bild konnte nicht erfasst werden.",
+    'writeFailed': "Cover wurde nicht geschrieben:",
+    'recovered': "Eine unterbrochene frühere Änderung dieser Datei wurde rückgängig gemacht.",
+    'thisFileType': "Dieser Dateityp",
+    'cannotHoldCover': "{0} kann kein Coverbild enthalten. Das können nur MKV und MP4/M4V.",
+    'openFile': "Anderes Video öffnen (O)",
+    'convertAndSetCover': "In MKV umwandeln und Cover setzen (C)",
+    'convertHint': "{0} kann kein Cover enthalten; die Datei kann zuerst in MKV umgewandelt werden.",
+    'convertTitle': "In MKV umwandeln und das Original löschen?",
+    'convertBody':
+        "„{0}“ wird im selben Ordner als „{1}“ neu verpackt (Bild und Ton werden kopiert, nicht neu kodiert), und dieses Bild wird als Cover eingebettet.\n\nNachdem die neue Datei mit dem Original verglichen wurde, wird „{0}“ gelöscht. Das lässt sich nicht rückgängig machen.",
+    'convert': "Umwandeln und löschen",
+    'converting': "Umwandlung",
+    'converted': "Als {0} mit Cover gespeichert; das Original wurde gelöscht.",
+    'convertFailed': "Nicht umgewandelt:",
+    'cropTitle': "Ausschnitt für das Cover wählen",
+    'cropHint': "Rahmen ziehen zum Verschieben; an einer Ecke ziehen oder scrollen, um die Größe zu ändern.",
+    'useWholeFrame': "Ganzes Bild verwenden",
+    'useCrop': "Diesen Ausschnitt verwenden",
+    'prevFrame': "Vorheriges Bild (,)",
+    'nextFrame': "Nächstes Bild (.)",
+    'playPause': "Wiedergabe / Pause (Leertaste)",
+  },
+  'es': {
+    'dropHint': "Suelta un vídeo aquí",
+    'dropSubHint': "o haz clic para elegir un archivo",
+    'setCover': "Usar este fotograma como portada (C)",
+    'currentCover': "Portada actual",
+    'replaceTitle': "¿Reemplazar la portada existente?",
+    'oldCover': "Portada existente",
+    'newCover': "Portada nueva",
+    'replace': "Reemplazar",
+    'cancel': "Cancelar",
+    'embedded': "Portada incrustada en el archivo.",
+    'captureFailed': "No se pudo capturar el fotograma.",
+    'writeFailed': "No se escribió la portada:",
+    'recovered': "Se deshizo una edición anterior de este archivo que quedó interrumpida.",
+    'thisFileType': "Este tipo de archivo",
+    'cannotHoldCover': "{0} no puede contener una portada. Solo MKV y MP4/M4V pueden.",
+    'openFile': "Abrir otro vídeo (O)",
+    'convertAndSetCover': "Convertir a MKV y poner portada (C)",
+    'convertHint': "{0} no puede contener una portada; antes se puede convertir a MKV.",
+    'convertTitle': "¿Convertir a MKV y eliminar el original?",
+    'convertBody':
+        "«{0}» se volverá a empaquetar como «{1}» en la misma carpeta (el vídeo y el audio se copian, no se recodifican) y este fotograma se incrustará como portada.\n\nCuando el archivo nuevo se haya comprobado con el original, «{0}» se eliminará. Esto no se puede deshacer.",
+    'convert': "Convertir y eliminar",
+    'converting': "Convirtiendo",
+    'converted': "Guardado como {0} con la portada; el original se eliminó.",
+    'convertFailed': "No se convirtió:",
+    'cropTitle': "Elige la parte que será la portada",
+    'cropHint': "Arrastra el marco para moverlo; arrastra una esquina o desplaza para cambiar el tamaño.",
+    'useWholeFrame': "Usar el fotograma entero",
+    'useCrop': "Usar esta parte",
+    'prevFrame': "Fotograma anterior (,)",
+    'nextFrame': "Fotograma siguiente (.)",
+    'playPause': "Reproducir / pausar (Espacio)",
+  },
+  'fr': {
+    'dropHint': "Déposez une vidéo ici",
+    'dropSubHint': "ou cliquez pour choisir un fichier",
+    'setCover': "Utiliser cette image comme couverture (C)",
+    'currentCover': "Couverture actuelle",
+    'replaceTitle': "Remplacer la couverture existante ?",
+    'oldCover': "Couverture existante",
+    'newCover': "Nouvelle couverture",
+    'replace': "Remplacer",
+    'cancel': "Annuler",
+    'embedded': "Couverture intégrée au fichier.",
+    'captureFailed': "Impossible de capturer l'image.",
+    'writeFailed': "La couverture n'a pas été écrite :",
+    'recovered': "Une modification antérieure de ce fichier, interrompue, a été annulée.",
+    'thisFileType': "Ce type de fichier",
+    'cannotHoldCover': "{0} ne peut pas contenir d'image de couverture. Seuls MKV et MP4/M4V le peuvent.",
+    'openFile': "Ouvrir une autre vidéo (O)",
+    'convertAndSetCover': "Convertir en MKV et définir la couverture (C)",
+    'convertHint': "{0} ne peut pas contenir de couverture ; le fichier peut d'abord être converti en MKV.",
+    'convertTitle': "Convertir en MKV et supprimer l'original ?",
+    'convertBody':
+        "« {0} » sera réempaqueté en « {1} » dans le même dossier (la vidéo et l'audio sont copiés, pas réencodés) et cette image sera intégrée comme couverture.\n\nUne fois le nouveau fichier vérifié par rapport à l'original, « {0} » est supprimé. Cette action est irréversible.",
+    'convert': "Convertir et supprimer",
+    'converting': "Conversion",
+    'converted': "Enregistré sous {0} avec la couverture ; l'original a été supprimé.",
+    'convertFailed': "Non converti :",
+    'cropTitle': "Choisissez la partie à utiliser comme couverture",
+    'cropHint': "Faites glisser le cadre pour le déplacer ; tirez un coin ou faites défiler pour le redimensionner.",
+    'useWholeFrame': "Utiliser l'image entière",
+    'useCrop': "Utiliser cette partie",
+    'prevFrame': "Image précédente (,)",
+    'nextFrame': "Image suivante (.)",
+    'playPause': "Lecture / pause (Espace)",
+  },
+  'pt': {
+    'dropHint': "Solte um vídeo aqui",
+    'dropSubHint': "ou clique para escolher um arquivo",
+    'setCover': "Usar este quadro como capa (C)",
+    'currentCover': "Capa atual",
+    'replaceTitle': "Substituir a capa existente?",
+    'oldCover': "Capa existente",
+    'newCover': "Nova capa",
+    'replace': "Substituir",
+    'cancel': "Cancelar",
+    'embedded': "Capa incorporada ao arquivo.",
+    'captureFailed': "Não foi possível capturar o quadro.",
+    'writeFailed': "A capa não foi gravada:",
+    'recovered': "Uma edição anterior deste arquivo, interrompida, foi desfeita.",
+    'thisFileType': "Este tipo de arquivo",
+    'cannotHoldCover': "{0} não pode conter uma imagem de capa. Apenas MKV e MP4/M4V podem.",
+    'openFile': "Abrir outro vídeo (O)",
+    'convertAndSetCover': "Converter para MKV e definir a capa (C)",
+    'convertHint': "{0} não pode conter uma capa; o arquivo pode ser convertido para MKV antes.",
+    'convertTitle': "Converter para MKV e excluir o original?",
+    'convertBody':
+        "“{0}” será reempacotado como “{1}” na mesma pasta (vídeo e áudio são copiados, não recodificados) e este quadro será incorporado como capa.\n\nDepois que o novo arquivo for conferido com o original, “{0}” será excluído. Isso não pode ser desfeito.",
+    'convert': "Converter e excluir",
+    'converting': "Convertendo",
+    'converted': "Salvo como {0} com a capa; o original foi excluído.",
+    'convertFailed': "Não convertido:",
+    'cropTitle': "Escolha a parte que será a capa",
+    'cropHint': "Arraste a moldura para movê-la; arraste um canto ou role para redimensionar.",
+    'useWholeFrame': "Usar o quadro inteiro",
+    'useCrop': "Usar esta parte",
+    'prevFrame': "Quadro anterior (,)",
+    'nextFrame': "Próximo quadro (.)",
+    'playPause': "Reproduzir / pausar (Espaço)",
+  },
+  'ru': {
+    'dropHint': "Перетащите видео сюда",
+    'dropSubHint': "или нажмите, чтобы выбрать файл",
+    'setCover': "Сделать этот кадр обложкой (C)",
+    'currentCover': "Текущая обложка",
+    'replaceTitle': "Заменить существующую обложку?",
+    'oldCover': "Существующая обложка",
+    'newCover': "Новая обложка",
+    'replace': "Заменить",
+    'cancel': "Отмена",
+    'embedded': "Обложка встроена в файл.",
+    'captureFailed': "Не удалось захватить кадр.",
+    'writeFailed': "Обложка не записана:",
+    'recovered': "Прерванное ранее изменение этого файла отменено.",
+    'thisFileType': "Этот тип файла",
+    'cannotHoldCover': "{0} не может содержать обложку. Это возможно только в MKV и MP4/M4V.",
+    'openFile': "Открыть другое видео (O)",
+    'convertAndSetCover': "Преобразовать в MKV и задать обложку (C)",
+    'convertHint': "{0} не может содержать обложку; файл можно сначала преобразовать в MKV.",
+    'convertTitle': "Преобразовать в MKV и удалить оригинал?",
+    'convertBody':
+        "«{0}» будет переупакован в «{1}» в той же папке (видео и звук копируются без перекодирования), а этот кадр будет встроен как обложка.\n\nПосле сверки нового файла с оригиналом «{0}» будет удалён. Это действие нельзя отменить.",
+    'convert': "Преобразовать и удалить",
+    'converting': "Преобразование",
+    'converted': "Сохранено как {0} с обложкой; оригинал удалён.",
+    'convertFailed': "Не преобразовано:",
+    'cropTitle': "Выберите часть кадра для обложки",
+    'cropHint': "Перетащите рамку, чтобы переместить её; потяните за угол или прокрутите, чтобы изменить размер.",
+    'useWholeFrame': "Использовать весь кадр",
+    'useCrop': "Использовать эту часть",
+    'prevFrame': "Предыдущий кадр (,)",
+    'nextFrame': "Следующий кадр (.)",
+    'playPause': "Воспроизведение / пауза (Пробел)",
+  },
+  'id': {
+    'dropHint': "Letakkan video di sini",
+    'dropSubHint': "atau klik untuk memilih file",
+    'setCover': "Jadikan frame ini sampul (C)",
+    'currentCover': "Sampul saat ini",
+    'replaceTitle': "Ganti sampul yang ada?",
+    'oldCover': "Sampul yang ada",
+    'newCover': "Sampul baru",
+    'replace': "Ganti",
+    'cancel': "Batal",
+    'embedded': "Sampul disematkan ke dalam file.",
+    'captureFailed': "Frame tidak dapat diambil.",
+    'writeFailed': "Sampul tidak ditulis:",
+    'recovered': "Pengeditan file ini yang sebelumnya terputus telah dibatalkan.",
+    'thisFileType': "Jenis file ini",
+    'cannotHoldCover': "{0} tidak dapat memuat gambar sampul. Hanya MKV dan MP4/M4V yang bisa.",
+    'openFile': "Buka video lain (O)",
+    'convertAndSetCover': "Konversi ke MKV dan pasang sampul (C)",
+    'convertHint': "{0} tidak dapat memuat sampul; file dapat dikonversi ke MKV terlebih dahulu.",
+    'convertTitle': "Konversi ke MKV dan hapus file asli?",
+    'convertBody':
+        "“{0}” akan dikemas ulang menjadi “{1}” di folder yang sama (video dan audio disalin, tidak dienkode ulang) dan frame ini akan disematkan sebagai sampulnya.\n\nSetelah file baru diperiksa terhadap file asli, “{0}” dihapus. Tindakan ini tidak dapat dibatalkan.",
+    'convert': "Konversi dan hapus",
+    'converting': "Mengonversi",
+    'converted': "Disimpan sebagai {0} dengan sampul; file asli dihapus.",
+    'convertFailed': "Tidak dikonversi:",
+    'cropTitle': "Pilih bagian yang dijadikan sampul",
+    'cropHint': "Seret bingkai untuk memindahkannya; seret sudut atau gulir untuk mengubah ukuran.",
+    'useWholeFrame': "Gunakan seluruh frame",
+    'useCrop': "Gunakan bagian ini",
+    'prevFrame': "Frame sebelumnya (,)",
+    'nextFrame': "Frame berikutnya (.)",
+    'playPause': "Putar / jeda (Spasi)",
+  },
+  'zh': {
+    'dropHint': "将视频拖到这里",
+    'dropSubHint': "或点击选择文件",
+    'setCover': "将此帧设为封面 (C)",
+    'currentCover': "当前封面",
+    'replaceTitle': "替换现有封面？",
+    'oldCover': "现有封面",
+    'newCover': "新封面",
+    'replace': "替换",
+    'cancel': "取消",
+    'embedded': "封面已嵌入文件。",
+    'captureFailed': "无法截取此帧。",
+    'writeFailed': "封面未写入：",
+    'recovered': "已撤销此文件上一次被中断的修改。",
+    'thisFileType': "此文件类型",
+    'cannotHoldCover': "{0} 无法包含封面图片。只有 MKV 和 MP4/M4V 可以。",
+    'openFile': "打开其他视频 (O)",
+    'convertAndSetCover': "转换为 MKV 并设置封面 (C)",
+    'convertHint': "{0} 无法包含封面；可以先转换为 MKV。",
+    'convertTitle': "转换为 MKV 并删除原文件？",
+    'convertBody':
+        "“{0}”将在同一文件夹中重新封装为“{1}”（视频和音频直接复制，不重新编码），并将此帧嵌入为封面。\n\n新文件与原文件核对无误后，“{0}”将被删除。此操作无法撤销。",
+    'convert': "转换并删除",
+    'converting': "正在转换",
+    'converted': "已保存为 {0} 并嵌入封面；原文件已删除。",
+    'convertFailed': "未转换：",
+    'cropTitle': "选择用作封面的区域",
+    'cropHint': "拖动选框可移动；拖动角点或滚动可调整大小。",
+    'useWholeFrame': "使用整帧",
+    'useCrop': "使用此区域",
+    'prevFrame': "上一帧 (,)",
+    'nextFrame': "下一帧 (.)",
+    'playPause': "播放 / 暂停（空格）",
+  },
+  'ja': {
+    'dropHint': "ここに動画をドロップ",
+    'dropSubHint': "またはクリックしてファイルを選択",
+    'setCover': "このフレームをカバーにする (C)",
+    'currentCover': "現在のカバー",
+    'replaceTitle': "既存のカバーを置き換えますか？",
+    'oldCover': "既存のカバー",
+    'newCover': "新しいカバー",
+    'replace': "置き換える",
+    'cancel': "キャンセル",
+    'embedded': "カバーをファイルに埋め込みました。",
+    'captureFailed': "フレームを取得できませんでした。",
+    'writeFailed': "カバーを書き込めませんでした：",
+    'recovered': "このファイルで中断されていた以前の変更を元に戻しました。",
+    'thisFileType': "このファイル形式",
+    'cannotHoldCover': "{0} にはカバー画像を入れられません。対応しているのは MKV と MP4/M4V のみです。",
+    'openFile': "別の動画を開く (O)",
+    'convertAndSetCover': "MKV に変換してカバーを設定 (C)",
+    'convertHint': "{0} にはカバーを入れられません。先に MKV に変換できます。",
+    'convertTitle': "MKV に変換して元のファイルを削除しますか？",
+    'convertBody':
+        "「{0}」を同じフォルダに「{1}」として再パッケージし（映像と音声はコピーされ、再エンコードされません）、このフレームをカバーとして埋め込みます。\n\n新しいファイルを元のファイルと照合したあと、「{0}」は削除されます。この操作は取り消せません。",
+    'convert': "変換して削除",
+    'converting': "変換中",
+    'converted': "カバー付きで {0} として保存し、元のファイルを削除しました。",
+    'convertFailed': "変換できませんでした：",
+    'cropTitle': "カバーにする範囲を選択",
+    'cropHint': "枠をドラッグして移動、角をドラッグまたはスクロールしてサイズを変更します。",
+    'useWholeFrame': "フレーム全体を使う",
+    'useCrop': "この範囲を使う",
+    'prevFrame': "前のフレーム (,)",
+    'nextFrame': "次のフレーム (.)",
+    'playPause': "再生 / 一時停止（スペース）",
+  },
+  'hi': {
+    'dropHint': "वीडियो यहाँ छोड़ें",
+    'dropSubHint': "या फ़ाइल चुनने के लिए क्लिक करें",
+    'setCover': "इस फ़्रेम को कवर बनाएँ (C)",
+    'currentCover': "मौजूदा कवर",
+    'replaceTitle': "मौजूदा कवर बदलें?",
+    'oldCover': "मौजूदा कवर",
+    'newCover': "नया कवर",
+    'replace': "बदलें",
+    'cancel': "रद्द करें",
+    'embedded': "कवर फ़ाइल में जोड़ दिया गया।",
+    'captureFailed': "फ़्रेम नहीं लिया जा सका।",
+    'writeFailed': "कवर नहीं लिखा गया:",
+    'recovered': "इस फ़ाइल का पहले अधूरा रह गया बदलाव वापस कर दिया गया।",
+    'thisFileType': "यह फ़ाइल प्रकार",
+    'cannotHoldCover': "{0} में कवर चित्र नहीं रखा जा सकता। केवल MKV और MP4/M4V में रखा जा सकता है।",
+    'openFile': "दूसरा वीडियो खोलें (O)",
+    'convertAndSetCover': "MKV में बदलें और कवर लगाएँ (C)",
+    'convertHint': "{0} में कवर नहीं रखा जा सकता; पहले इसे MKV में बदला जा सकता है।",
+    'convertTitle': "MKV में बदलें और मूल फ़ाइल हटाएँ?",
+    'convertBody':
+        "“{0}” को उसी फ़ोल्डर में “{1}” के रूप में दोबारा पैक किया जाएगा (वीडियो और ऑडियो कॉपी होते हैं, दोबारा एन्कोड नहीं होते) और यह फ़्रेम उसके कवर के रूप में जोड़ा जाएगा।\n\nनई फ़ाइल को मूल फ़ाइल से मिलाकर जाँचने के बाद “{0}” हटा दी जाएगी। इसे वापस नहीं किया जा सकता।",
+    'convert': "बदलें और हटाएँ",
+    'converting': "बदला जा रहा है",
+    'converted': "कवर के साथ {0} के रूप में सहेजा गया; मूल फ़ाइल हटा दी गई।",
+    'convertFailed': "नहीं बदला गया:",
+    'cropTitle': "कवर के लिए हिस्सा चुनें",
+    'cropHint': "फ़्रेम को खींचकर खिसकाएँ; आकार बदलने के लिए कोना खींचें या स्क्रॉल करें।",
+    'useWholeFrame': "पूरा फ़्रेम इस्तेमाल करें",
+    'useCrop': "यह हिस्सा इस्तेमाल करें",
+    'prevFrame': "पिछला फ़्रेम (,)",
+    'nextFrame': "अगला फ़्रेम (.)",
+    'playPause': "चलाएँ / रोकें (Space)",
+  },
+  'mr': {
+    'dropHint': "व्हिडिओ येथे टाका",
+    'dropSubHint': "किंवा फाइल निवडण्यासाठी क्लिक करा",
+    'setCover': "ही फ्रेम कव्हर म्हणून लावा (C)",
+    'currentCover': "सध्याचे कव्हर",
+    'replaceTitle': "सध्याचे कव्हर बदलायचे?",
+    'oldCover': "सध्याचे कव्हर",
+    'newCover': "नवीन कव्हर",
+    'replace': "बदला",
+    'cancel': "रद्द करा",
+    'embedded': "कव्हर फाइलमध्ये जोडले.",
+    'captureFailed': "फ्रेम घेता आली नाही.",
+    'writeFailed': "कव्हर लिहिले गेले नाही:",
+    'recovered': "या फाइलमधील आधी अर्धवट राहिलेला बदल मागे घेतला.",
+    'thisFileType': "हा फाइल प्रकार",
+    'cannotHoldCover': "{0} मध्ये कव्हर चित्र ठेवता येत नाही. फक्त MKV आणि MP4/M4V मध्ये ठेवता येते.",
+    'openFile': "दुसरा व्हिडिओ उघडा (O)",
+    'convertAndSetCover': "MKV मध्ये रूपांतर करा आणि कव्हर लावा (C)",
+    'convertHint': "{0} मध्ये कव्हर ठेवता येत नाही; आधी MKV मध्ये रूपांतर करता येते.",
+    'convertTitle': "MKV मध्ये रूपांतर करून मूळ फाइल हटवायची?",
+    'convertBody':
+        "“{0}” त्याच फोल्डरमध्ये “{1}” म्हणून पुन्हा पॅक केली जाईल (व्हिडिओ आणि ऑडिओ कॉपी होतात, पुन्हा एन्कोड होत नाहीत) आणि ही फ्रेम तिचे कव्हर म्हणून जोडली जाईल.\n\nनवीन फाइल मूळ फाइलशी तपासून झाल्यावर “{0}” हटवली जाईल. हे पूर्ववत करता येत नाही.",
+    'convert': "रूपांतर करा आणि हटवा",
+    'converting': "रूपांतर होत आहे",
+    'converted': "कव्हरसह {0} म्हणून जतन केले; मूळ फाइल हटवली.",
+    'convertFailed': "रूपांतर झाले नाही:",
+    'cropTitle': "कव्हरसाठी भाग निवडा",
+    'cropHint': "चौकट हलवण्यासाठी ओढा; आकार बदलण्यासाठी कोपरा ओढा किंवा स्क्रोल करा.",
+    'useWholeFrame': "संपूर्ण फ्रेम वापरा",
+    'useCrop': "हा भाग वापरा",
+    'prevFrame': "मागील फ्रेम (,)",
+    'nextFrame': "पुढील फ्रेम (.)",
+    'playPause': "चालवा / थांबवा (Space)",
+  },
+  'bn': {
+    'dropHint': "ভিডিও এখানে ছাড়ুন",
+    'dropSubHint': "অথবা ফাইল বেছে নিতে ক্লিক করুন",
+    'setCover': "এই ফ্রেমটিকে কভার করুন (C)",
+    'currentCover': "বর্তমান কভার",
+    'replaceTitle': "বিদ্যমান কভার বদলাবেন?",
+    'oldCover': "বিদ্যমান কভার",
+    'newCover': "নতুন কভার",
+    'replace': "বদলান",
+    'cancel': "বাতিল",
+    'embedded': "কভার ফাইলে যুক্ত হয়েছে।",
+    'captureFailed': "ফ্রেমটি নেওয়া যায়নি।",
+    'writeFailed': "কভার লেখা হয়নি:",
+    'recovered': "এই ফাইলের আগের অসম্পূর্ণ পরিবর্তনটি ফিরিয়ে নেওয়া হয়েছে।",
+    'thisFileType': "এই ধরনের ফাইল",
+    'cannotHoldCover': "{0}-এ কভার ছবি রাখা যায় না। শুধু MKV ও MP4/M4V-এ রাখা যায়।",
+    'openFile': "অন্য ভিডিও খুলুন (O)",
+    'convertAndSetCover': "MKV-তে রূপান্তর করে কভার দিন (C)",
+    'convertHint': "{0}-এ কভার রাখা যায় না; আগে MKV-তে রূপান্তর করা যায়।",
+    'convertTitle': "MKV-তে রূপান্তর করে মূল ফাইল মুছবেন?",
+    'convertBody':
+        "“{0}” একই ফোল্ডারে “{1}” নামে নতুন করে প্যাক করা হবে (ভিডিও ও অডিও কপি হয়, নতুন করে এনকোড হয় না) এবং এই ফ্রেমটি তার কভার হিসেবে যুক্ত হবে।\n\nনতুন ফাইলটি মূল ফাইলের সঙ্গে মিলিয়ে দেখার পর “{0}” মুছে ফেলা হবে। এটি ফেরানো যাবে না।",
+    'convert': "রূপান্তর করে মুছুন",
+    'converting': "রূপান্তর হচ্ছে",
+    'converted': "কভারসহ {0} নামে সংরক্ষিত; মূল ফাইল মুছে ফেলা হয়েছে।",
+    'convertFailed': "রূপান্তর হয়নি:",
+    'cropTitle': "কভারের জন্য অংশ বেছে নিন",
+    'cropHint': "ফ্রেম সরাতে টানুন; আকার বদলাতে কোণা টানুন বা স্ক্রোল করুন।",
+    'useWholeFrame': "পুরো ফ্রেম ব্যবহার করুন",
+    'useCrop': "এই অংশ ব্যবহার করুন",
+    'prevFrame': "আগের ফ্রেম (,)",
+    'nextFrame': "পরের ফ্রেম (.)",
+    'playPause': "চালান / থামান (Space)",
+  },
+  'ar': {
+    'dropHint': "أفلت فيديو هنا",
+    'dropSubHint': "أو انقر لاختيار ملف",
+    'setCover': "اجعل هذا الإطار غلافًا (C)",
+    'currentCover': "الغلاف الحالي",
+    'replaceTitle': "استبدال الغلاف الموجود؟",
+    'oldCover': "الغلاف الموجود",
+    'newCover': "الغلاف الجديد",
+    'replace': "استبدال",
+    'cancel': "إلغاء",
+    'embedded': "تم تضمين الغلاف في الملف.",
+    'captureFailed': "تعذّر التقاط الإطار.",
+    'writeFailed': "لم يُكتب الغلاف:",
+    'recovered': "تم التراجع عن تعديل سابق لم يكتمل على هذا الملف.",
+    'thisFileType': "هذا النوع من الملفات",
+    'cannotHoldCover': "{0} لا يمكن أن يحتوي على صورة غلاف. يدعم ذلك MKV و MP4/M4V فقط.",
+    'openFile': "فتح فيديو آخر (O)",
+    'convertAndSetCover': "التحويل إلى MKV وتعيين الغلاف (C)",
+    'convertHint': "{0} لا يمكن أن يحتوي على غلاف؛ يمكن تحويله إلى MKV أولًا.",
+    'convertTitle': "التحويل إلى MKV وحذف الملف الأصلي؟",
+    'convertBody':
+        "ستُعاد تعبئة «{0}» باسم «{1}» في المجلد نفسه (يُنسخ الفيديو والصوت دون إعادة ترميز) وسيُضمَّن هذا الإطار غلافًا له.\n\nبعد مطابقة الملف الجديد مع الأصلي يُحذف «{0}». لا يمكن التراجع عن ذلك.",
+    'convert': "تحويل وحذف",
+    'converting': "جارٍ التحويل",
+    'converted': "حُفظ باسم {0} مع الغلاف؛ وحُذف الملف الأصلي.",
+    'convertFailed': "لم يتم التحويل:",
+    'cropTitle': "اختر الجزء الذي سيكون غلافًا",
+    'cropHint': "اسحب الإطار لتحريكه، واسحب زاوية أو مرّر لتغيير الحجم.",
+    'useWholeFrame': "استخدام الإطار كاملًا",
+    'useCrop': "استخدام هذا الجزء",
+    'prevFrame': "الإطار السابق (,)",
+    'nextFrame': "الإطار التالي (.)",
+    'playPause': "تشغيل / إيقاف مؤقت (مسافة)",
+  },
+  'fa': {
+    'dropHint': "ویدیو را اینجا رها کنید",
+    'dropSubHint': "یا برای انتخاب فایل کلیک کنید",
+    'setCover': "این فریم را کاور کن (C)",
+    'currentCover': "کاور فعلی",
+    'replaceTitle': "کاور موجود جایگزین شود؟",
+    'oldCover': "کاور موجود",
+    'newCover': "کاور جدید",
+    'replace': "جایگزین کن",
+    'cancel': "لغو",
+    'embedded': "کاور در فایل جاسازی شد.",
+    'captureFailed': "فریم گرفته نشد.",
+    'writeFailed': "کاور نوشته نشد:",
+    'recovered': "ویرایش قبلیِ نیمه‌کارهٔ این فایل برگردانده شد.",
+    'thisFileType': "این نوع فایل",
+    'cannotHoldCover': "{0} نمی‌تواند تصویر کاور داشته باشد. فقط MKV و MP4/M4V می‌توانند.",
+    'openFile': "باز کردن ویدیوی دیگر (O)",
+    'convertAndSetCover': "تبدیل به MKV و گذاشتن کاور (C)",
+    'convertHint': "{0} نمی‌تواند کاور داشته باشد؛ می‌توان ابتدا آن را به MKV تبدیل کرد.",
+    'convertTitle': "به MKV تبدیل و فایل اصلی حذف شود؟",
+    'convertBody':
+        "«{0}» در همان پوشه با نام «{1}» دوباره بسته‌بندی می‌شود (تصویر و صدا کپی می‌شوند و دوباره کدگذاری نمی‌شوند) و این فریم به‌عنوان کاور در آن جاسازی می‌شود.\n\nپس از مقایسهٔ فایل جدید با فایل اصلی، «{0}» حذف می‌شود. این کار برگشت‌پذیر نیست.",
+    'convert': "تبدیل و حذف",
+    'converting': "در حال تبدیل",
+    'converted': "با نام {0} همراه با کاور ذخیره شد؛ فایل اصلی حذف شد.",
+    'convertFailed': "تبدیل نشد:",
+    'cropTitle': "بخشی را که کاور می‌شود انتخاب کنید",
+    'cropHint': "برای جابه‌جایی کادر را بکشید؛ برای تغییر اندازه گوشه را بکشید یا اسکرول کنید.",
+    'useWholeFrame': "استفاده از کل فریم",
+    'useCrop': "استفاده از این بخش",
+    'prevFrame': "فریم قبلی (,)",
+    'nextFrame': "فریم بعدی (.)",
+    'playPause': "پخش / مکث (Space)",
+  },
+  'ur': {
+    'dropHint': "ویڈیو یہاں چھوڑیں",
+    'dropSubHint': "یا فائل منتخب کرنے کے لیے کلک کریں",
+    'setCover': "اس فریم کو کور بنائیں (C)",
+    'currentCover': "موجودہ کور",
+    'replaceTitle': "موجودہ کور تبدیل کریں؟",
+    'oldCover': "موجودہ کور",
+    'newCover': "نیا کور",
+    'replace': "تبدیل کریں",
+    'cancel': "منسوخ",
+    'embedded': "کور فائل میں شامل کر دیا گیا۔",
+    'captureFailed': "فریم حاصل نہیں ہو سکا۔",
+    'writeFailed': "کور نہیں لکھا گیا:",
+    'recovered': "اس فائل کی پہلے ادھوری رہ جانے والی تبدیلی واپس کر دی گئی۔",
+    'thisFileType': "اس قسم کی فائل",
+    'cannotHoldCover': "{0} میں کور کی تصویر نہیں رکھی جا سکتی۔ صرف MKV اور MP4/M4V میں رکھی جا سکتی ہے۔",
+    'openFile': "دوسری ویڈیو کھولیں (O)",
+    'convertAndSetCover': "MKV میں تبدیل کریں اور کور لگائیں (C)",
+    'convertHint': "{0} میں کور نہیں رکھا جا سکتا؛ پہلے اسے MKV میں تبدیل کیا جا سکتا ہے۔",
+    'convertTitle': "MKV میں تبدیل کر کے اصل فائل حذف کریں؟",
+    'convertBody':
+        "”{0}“ کو اسی فولڈر میں ”{1}“ کے طور پر دوبارہ پیک کیا جائے گا (ویڈیو اور آڈیو کاپی ہوتے ہیں، دوبارہ انکوڈ نہیں ہوتے) اور یہ فریم اس کے کور کے طور پر شامل کیا جائے گا۔\n\nنئی فائل کو اصل فائل سے ملا کر جانچنے کے بعد ”{0}“ حذف کر دی جائے گی۔ یہ واپس نہیں ہو سکتا۔",
+    'convert': "تبدیل کریں اور حذف کریں",
+    'converting': "تبدیل ہو رہی ہے",
+    'converted': "کور کے ساتھ {0} کے طور پر محفوظ ہوئی؛ اصل فائل حذف کر دی گئی۔",
+    'convertFailed': "تبدیل نہیں ہوئی:",
+    'cropTitle': "کور کے لیے حصہ منتخب کریں",
+    'cropHint': "فریم کو کھینچ کر ہلائیں؛ سائز بدلنے کے لیے کونا کھینچیں یا اسکرول کریں۔",
+    'useWholeFrame': "پورا فریم استعمال کریں",
+    'useCrop': "یہ حصہ استعمال کریں",
+    'prevFrame': "پچھلا فریم (,)",
+    'nextFrame': "اگلا فریم (.)",
+    'playPause': "چلائیں / روکیں (Space)",
+  },
+};
+
+const _rtlLanguages = {'ar', 'fa', 'ur'};
+
+/// The language to use for a list of preferred system languages.
+String pickLanguage(Iterable<String> preferred) {
+  for (final code in preferred) {
+    if (_strings.containsKey(code)) return code;
+  }
+  return 'en';
+}
+
 class S {
-  static final bool _tr = Platform.localeName.toLowerCase().startsWith('tr');
+  // COVERIX_LANG is a developer hook for looking at a language; there is no setting.
+  static String? _override = _strings.containsKey(Platform.environment['COVERIX_LANG']) ? Platform.environment['COVERIX_LANG'] : null;
+  static String? _picked;
 
-  static String _t(String en, String tr) => _tr ? tr : en;
+  /// The language in use (an ISO 639-1 code).
+  static String get language => _override ??
+      (_picked ??= pickLanguage(PlatformDispatcher.instance.locales.map((l) => l.languageCode.toLowerCase())));
 
-  static String get dropHint => _t('Drop a video here', 'Bir videoyu buraya bırak');
-  static String get dropSubHint => _t('or click to choose a file', 'ya da tıklayıp dosya seç');
-  static String get setCover => _t('Set this frame as cover (C)', 'Bu kareyi kapak yap (C)');
-  static String get currentCover => _t('Current cover', 'Şimdiki kapak');
-  static String get replaceTitle => _t('Replace the existing cover?', 'Var olan kapak değiştirilsin mi?');
-  static String get oldCover => _t('Existing cover', 'Var olan kapak');
-  static String get newCover => _t('New cover', 'Yeni kapak');
-  static String get replace => _t('Replace', 'Değiştir');
-  static String get cancel => _t('Cancel', 'Vazgeç');
-  static String get embedded => _t('Cover embedded in the file.', 'Kapak dosyaya gömüldü.');
-  static String get captureFailed => _t('Could not capture the frame.', 'Kare alınamadı.');
-  static String get writeFailed => _t('Cover was not written:', 'Kapak yazılamadı:');
-  static String get recovered => _t(
-      'An interrupted earlier edit of this file was undone.', 'Bu dosyada yarıda kalmış önceki yazma geri alındı.');
-  static String cannotHoldCover(String? format) => _t(
-      '${format ?? 'This file type'} cannot hold a cover image. Only MKV and MP4/M4V can.',
-      '${format ?? 'Bu dosya türü'} içine kapak gömülemiyor. Yalnızca MKV ve MP4/M4V destekler.');
-  static String get openFile => _t('Open another video (O)', 'Başka video aç (O)');
-  static String get convertAndSetCover => _t('Convert to MKV and set cover (C)', 'MKV\'ye çevir ve kapak yap (C)');
-  static String convertHint(String format) => _t(
-      '$format cannot hold a cover; it can be converted to MKV first.',
-      '$format içine kapak gömülemiyor; MKV\'ye çevrilerek yapılır.');
-  static String get convertTitle => _t('Convert to MKV and delete the original?', 'MKV\'ye çevrilip asıl dosya silinsin mi?');
-  static String convertBody(String oldName, String newName) => _t(
-      '"$oldName" will be repackaged as "$newName" in the same folder (video and audio are copied, not re-encoded) '
-          'and this frame will be embedded as its cover.\n\n'
-          'After the new file has been checked against the original, "$oldName" is deleted. This cannot be undone.',
-      '"$oldName", aynı klasörde "$newName" olarak yeniden paketlenecek (görüntü ve ses kopyalanır, yeniden kodlanmaz) '
-          've bu kare kapak olarak gömülecek.\n\n'
-          'Yeni dosya aslıyla karşılaştırılıp doğrulandıktan sonra "$oldName" silinir. Bu geri alınamaz.');
-  static String get convert => _t('Convert and delete', 'Çevir ve sil');
-  static String get converting => _t('Converting', 'Çevriliyor');
-  static String converted(String name) => _t('Saved as $name with the cover; the original was deleted.',
-      '$name olarak kaydedildi, kapak gömüldü; asıl dosya silindi.');
-  static String get convertFailed => _t('Not converted:', 'Çevrilemedi:');
-  static String get cropTitle => _t('Choose the part to use as cover', 'Kapak olacak bölümü seç');
-  static String get cropHint => _t(
-      'Drag the frame to move it, drag a corner or scroll to resize.',
-      'Çerçeveyi sürükleyerek taşı; köşesinden çekerek ya da kaydırarak boyutlandır.');
-  static String get useWholeFrame => _t('Use whole frame', 'Tüm kareyi kullan');
-  static String get useCrop => _t('Use this part', 'Bu bölümü kullan');
-  static String get prevFrame => _t('Previous frame (,)', 'Önceki kare (,)');
-  static String get nextFrame => _t('Next frame (.)', 'Sonraki kare (.)');
-  static String get playPause => _t('Play / pause (Space)', 'Oynat / duraklat (Boşluk)');
+  /// For tests: force a language, or null for the system's.
+  static set languageForTest(String? code) => _override = code;
+
+  static bool get rtl => _rtlLanguages.contains(language);
+  static TextDirection get direction => rtl ? TextDirection.rtl : TextDirection.ltr;
+
+  static String _t(String key, [String a = '', String b = '']) =>
+      (_strings[language]?[key] ?? _strings['en']![key]!).replaceAll('{0}', a).replaceAll('{1}', b);
+
+  static String get dropHint => _t('dropHint');
+  static String get dropSubHint => _t('dropSubHint');
+  static String get setCover => _t('setCover');
+  static String get currentCover => _t('currentCover');
+  static String get replaceTitle => _t('replaceTitle');
+  static String get oldCover => _t('oldCover');
+  static String get newCover => _t('newCover');
+  static String get replace => _t('replace');
+  static String get cancel => _t('cancel');
+  static String get embedded => _t('embedded');
+  static String get captureFailed => _t('captureFailed');
+  static String get writeFailed => _t('writeFailed');
+  static String get recovered => _t('recovered');
+  static String cannotHoldCover(String? format) => _t('cannotHoldCover', format ?? _t('thisFileType'));
+  static String get openFile => _t('openFile');
+  static String get convertAndSetCover => _t('convertAndSetCover');
+  static String convertHint(String format) => _t('convertHint', format);
+  static String get convertTitle => _t('convertTitle');
+  static String convertBody(String oldName, String newName) => _t('convertBody', oldName, newName);
+  static String get convert => _t('convert');
+  static String get converting => _t('converting');
+  static String converted(String name) => _t('converted', name);
+  static String get convertFailed => _t('convertFailed');
+  static String get cropTitle => _t('cropTitle');
+  static String get cropHint => _t('cropHint');
+  static String get useWholeFrame => _t('useWholeFrame');
+  static String get useCrop => _t('useCrop');
+  static String get prevFrame => _t('prevFrame');
+  static String get nextFrame => _t('nextFrame');
+  static String get playPause => _t('playPause');
+
+  /// Every language's strings, for the completeness test.
+  static Map<String, Map<String, String>> get table => _strings;
 }

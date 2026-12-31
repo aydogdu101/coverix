@@ -44,6 +44,8 @@ class CoverFrameApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFF080A18),
         useMaterial3: true,
       ),
+      // Right to left for Arabic, Persian and Urdu (the language follows the system).
+      builder: (context, child) => Directionality(textDirection: S.direction, child: child!),
       home: HomePage(initialPath: initialPath),
     );
   }
@@ -568,7 +570,7 @@ class _HomePageState extends State<HomePage> {
     return Container(
       color: const Color(0x800A0D1F),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      child: Column(
+      child: _ltr(Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
@@ -630,6 +632,7 @@ class _HomePageState extends State<HomePage> {
                       Text(_canConvert ? S.convertHint(info.formatName ?? '') : _reasonText(info),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
+                          textDirection: S.direction,
                           style: const TextStyle(color: Color(0xFFFFB86B), fontSize: 12)),
                   ],
                 ),
@@ -657,16 +660,19 @@ class _HomePageState extends State<HomePage> {
                       ? '${S.converting} ${(100 * _convertProgress!).round()}%'
                       : !supported && _canConvert
                           ? S.convertAndSetCover
-                          : S.setCover),
+                          : S.setCover, textDirection: S.direction),
                 ),
               ),
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 }
+
+/// The transport row reads left to right in every language.
+Widget _ltr(Widget child) => Directionality(textDirection: TextDirection.ltr, child: child);
 
 String _fmt(Duration d) {
   final h = d.inHours;

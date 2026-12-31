@@ -1,12 +1,26 @@
-# Coverix
+<p align="center"><img src="design/logo.png" width="128" alt="Coverix logo"></p>
 
-Video cover frame.
+<h1 align="center">Coverix</h1>
+
+<p align="center">Video cover frame.</p>
+
+![Coverix window](design/screenshot.png)
 
 A small desktop app (macOS and Windows) for one job: play a video, stop on the
 frame you like, press one button, and that frame is embedded in the video file
 as its cover art. File managers that read embedded covers (Windows Explorer,
 Finder with a QuickLook video plug-in, media servers) then show it as the
 thumbnail.
+
+## Status
+
+- **macOS** (Apple silicon): built and used; see Build below. No signed
+  download yet.
+- **Windows** (x64): built and tested by the GitHub workflow; not yet tried by
+  hand.
+- **Linux**: not set up yet.
+
+There are no packaged releases yet; for now the app is built from source.
 
 ## Use
 
@@ -23,9 +37,6 @@ thumbnail.
 If the file already has a cover, the app shows the old and the new picture
 side by side and asks before replacing. The current cover is shown in the top
 right corner of the video.
-
-The interface is Turkish when the system language is Turkish, English
-otherwise.
 
 ## Languages
 
@@ -153,6 +164,8 @@ Set `COVER_FRAME_DEBUG=1` in the environment to print mpv's log to stdout.
 
 - `lib/main.dart` - the window: player, controls, capture.
 - `lib/cover/` - container detection, cover reader/writer, journaled in-place edit, convert-to-MKV.
-- `lib/strings.dart` - UI text (English/Turkish).
+- `lib/strings.dart` - UI text in sixteen languages.
+- `lib/backdrop.dart`, `lib/crop_dialog.dart` - window backdrop, crop step.
+- `design/` - icon source, logo, screenshot.
 - `macos/`, `windows/` - Flutter platform runners.
 - `tool/` - CLI and test scripts.

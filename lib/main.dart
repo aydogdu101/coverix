@@ -19,6 +19,7 @@ import 'cover/convert.dart';
 import 'cover/cover_io.dart';
 import 'crop_dialog.dart';
 import 'strings.dart';
+import 'window_buttons.dart';
 
 void main(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
@@ -45,7 +46,17 @@ class CoverFrameApp extends StatelessWidget {
         useMaterial3: true,
       ),
       // Right to left for Arabic, Persian and Urdu (the language follows the system).
-      builder: (context, child) => Directionality(textDirection: S.direction, child: child!),
+      builder: (context, child) => Directionality(
+        textDirection: S.direction,
+        // The window buttons lie above every page and dialog, so the window can
+        // always be closed.
+        child: Platform.isWindows
+            ? Stack(children: [
+                Positioned.fill(child: child!),
+                const Positioned(top: 0, right: 0, child: WindowButtons()),
+              ])
+            : child!,
+      ),
       home: HomePage(initialPath: initialPath),
     );
   }
@@ -501,13 +512,14 @@ class _HomePageState extends State<HomePage> {
 
   /// The window's top row, as in XEEP Vault: on the Mac the window has no
   /// title bar of its own, its three buttons stand in this row, and the row
-  /// (handled by the system above the Flutter view) moves the window.
+  /// (handled by the system above the Flutter view) moves the window. Windows
+  /// works the same way, with [WindowButtons] on the right.
   Widget _topBar() {
     final path = _path;
     return Container(
-      height: Platform.isMacOS ? 52 : 36,
+      height: Platform.isMacOS ? 52 : topRowHeight,
       color: const Color(0x800A0D1F),
-      padding: EdgeInsets.symmetric(horizontal: Platform.isMacOS ? 84 : 12),
+      padding: EdgeInsets.symmetric(horizontal: Platform.isMacOS ? 84 : (Platform.isWindows ? windowButtonsWidth + 12 : 12)),
       alignment: Alignment.center,
       child: Text(
         path == null ? 'Coverix · Video cover frame' : path.split(Platform.pathSeparator).last,

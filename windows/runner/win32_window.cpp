@@ -2,6 +2,7 @@
 
 #include <dwmapi.h>
 #include <flutter_windows.h>
+#include <shellapi.h>
 
 #include "resource.h"
 
@@ -14,6 +15,15 @@ namespace {
 /// See: https://docs.microsoft.com/windows/win32/api/dwmapi/ne-dwmapi-dwmwindowattribute
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+
+/// Window attribute for the colour of the thin border Windows 11 draws, and
+/// the value that turns the border off. Windows 10 ignores both.
+#ifndef DWMWA_BORDER_COLOR
+#define DWMWA_BORDER_COLOR 34
+#endif
+#ifndef DWMWA_COLOR_NONE
+#define DWMWA_COLOR_NONE 0xFFFFFFFE
 #endif
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
@@ -51,6 +61,19 @@ void EnableFullDpiSupportIfAvailable(HWND hwnd) {
     enable_non_client_dpi_scaling(hwnd);
   }
   FreeLibrary(user32_module);
+}
+
+// True if an auto-hidden taskbar sits on |edge| of the monitor of |hwnd|.
+bool HasAutoHideTaskbar(HWND hwnd, UINT edge) {
+  MONITORINFO monitor{sizeof(monitor)};
+  if (!GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                      &monitor)) {
+    return false;
+  }
+  APPBARDATA data{sizeof(data)};
+  data.uEdge = edge;
+  data.rc = monitor.rcMonitor;
+  return SHAppBarMessage(ABM_GETAUTOHIDEBAREX, &data) != 0;
 }
 
 }  // namespace
@@ -146,6 +169,15 @@ bool Win32Window::Create(const std::wstring& title,
 
   UpdateTheme(window);
 
+  const COLORREF no_border = DWMWA_COLOR_NONE;
+  DwmSetWindowAttribute(window, DWMWA_BORDER_COLOR, &no_border,
+                        sizeof(no_border));
+  // Have Windows ask for the client area again (WM_NCCALCSIZE), so that the
+  // title bar is gone from the start.
+  SetWindowPos(window, nullptr, 0, 0, 0, 0,
+               SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER |
+                   SWP_NOACTIVATE);
+
   return OnCreate();
 }
 
@@ -179,6 +211,34 @@ Win32Window::MessageHandler(HWND hwnd,
                             WPARAM const wparam,
                             LPARAM const lparam) noexcept {
   switch (message) {
+    case WM_NCCALCSIZE: {
+      if (!wparam) {
+        break;
+      }
+      // No title bar: the client area starts at the window's top edge. The
+      // other three sides keep their (invisible) resize borders, and the
+      // window keeps its shadow, snapping and animations.
+      RECT& rect = reinterpret_cast<NCCALCSIZE_PARAMS*>(lparam)->rgrc[0];
+      const LONG top = rect.top;
+      const LRESULT result = DefWindowProc(hwnd, message, wparam, lparam);
+      if (result != 0) {
+        return result;
+      }
+      rect.top = top;
+      if (IsZoomed(hwnd)) {
+        // A maximized window reaches past the screen by its border.
+        const UINT dpi = FlutterDesktopGetDpiForHWND(hwnd);
+        rect.top += GetSystemMetricsForDpi(SM_CYSIZEFRAME, dpi) +
+                    GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+        // Leave a line for the mouse to bring up a hidden taskbar.
+        if (HasAutoHideTaskbar(hwnd, ABE_TOP)) rect.top += 2;
+        if (HasAutoHideTaskbar(hwnd, ABE_BOTTOM)) rect.bottom -= 2;
+        if (HasAutoHideTaskbar(hwnd, ABE_LEFT)) rect.left += 2;
+        if (HasAutoHideTaskbar(hwnd, ABE_RIGHT)) rect.right -= 2;
+      }
+      return 0;
+    }
+
     case WM_DESTROY:
       window_handle_ = nullptr;
       Destroy();

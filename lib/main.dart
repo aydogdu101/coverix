@@ -14,6 +14,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'backdrop.dart';
 import 'cover/convert.dart';
 import 'cover/cover_io.dart';
 import 'crop_dialog.dart';
@@ -440,6 +441,7 @@ class _HomePageState extends State<HomePage> {
           },
           child: Stack(
             children: [
+              const Positioned.fill(child: CustomPaint(painter: BackdropPainter())),
               Column(
                 children: [
                   _topBar(),
@@ -472,7 +474,7 @@ class _HomePageState extends State<HomePage> {
     final path = _path;
     return Container(
       height: Platform.isMacOS ? 52 : 36,
-      color: const Color(0xFF0D1024),
+      color: const Color(0x800A0D1F),
       padding: EdgeInsets.symmetric(horizontal: Platform.isMacOS ? 84 : 12),
       alignment: Alignment.center,
       child: Text(
@@ -513,7 +515,7 @@ class _HomePageState extends State<HomePage> {
             },
             child: RepaintBoundary(
               key: _videoKey,
-              child: Video(controller: _video, controls: NoVideoControls, fill: Colors.black),
+              child: Video(controller: _video, controls: NoVideoControls, fill: Colors.transparent),
             ),
           ),
         ),
@@ -564,7 +566,7 @@ class _HomePageState extends State<HomePage> {
     final durMs = _duration.inMilliseconds.toDouble();
     final posMs = (_scrubValue ?? _position.inMilliseconds.toDouble()).clamp(0.0, durMs <= 0 ? 0.0 : durMs);
     return Container(
-      color: const Color(0xFF0D1024),
+      color: const Color(0x800A0D1F),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,

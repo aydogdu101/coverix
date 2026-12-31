@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "live.xeep" "\0"
-            VALUE "FileDescription", "cover_frame" "\0"
+            VALUE "FileDescription", "Video cover frame" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "cover_frame" "\0"
+            VALUE "InternalName", "coverix" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 live.xeep. All rights reserved." "\0"
-            VALUE "OriginalFilename", "cover_frame.exe" "\0"
-            VALUE "ProductName", "cover_frame" "\0"
+            VALUE "OriginalFilename", "coverix.exe" "\0"
+            VALUE "ProductName", "Coverix" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

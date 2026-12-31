@@ -28,5 +28,5 @@ jobs:
           Copy-Item $ff.FullName build/windows/x64/runner/Release/ffmpeg.exe
       - uses: actions/upload-artifact@v4
         with:
-          name: cover-frame-windows-x64
+          name: coverix-windows-x64
           path: build/windows/x64/runner/Release

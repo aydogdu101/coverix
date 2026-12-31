@@ -1,4 +1,6 @@
-# Cover Frame
+# Coverix
+
+Video cover frame.
 
 A small desktop app (macOS and Windows) for one job: play a video, stop on the
 frame you like, press one button, and that frame is embedded in the video file
@@ -104,7 +106,7 @@ macOS (Xcode and CocoaPods installed):
 
 ```
 flutter build macos --release
-# -> build/macos/Build/Products/Release/Cover Frame.app
+# -> build/macos/Build/Products/Release/Coverix.app
 ```
 
 Windows (Visual Studio 2022 with the "Desktop development with C++" workload):

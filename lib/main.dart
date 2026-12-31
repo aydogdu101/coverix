@@ -36,7 +36,7 @@ class CoverFrameApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Cover Frame',
+      title: 'Coverix',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
@@ -478,7 +478,7 @@ class _HomePageState extends State<HomePage> {
       padding: EdgeInsets.symmetric(horizontal: Platform.isMacOS ? 84 : 12),
       alignment: Alignment.center,
       child: Text(
-        path == null ? '' : path.split(Platform.pathSeparator).last,
+        path == null ? 'Coverix · Video cover frame' : path.split(Platform.pathSeparator).last,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xA3FFFFFF)),

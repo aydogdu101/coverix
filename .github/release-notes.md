@@ -1,3 +1,7 @@
+First public version.
+
+Packages are added as each platform's build finishes.
+
 Downloads are not code-signed, so the system warns the first time you open
 the app:
 

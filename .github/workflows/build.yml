@@ -1,13 +1,18 @@
 name: build
 
-# Tests and builds Coverix on macOS, Windows and Linux. A tag "v..." also
-# publishes the three packages as a GitHub release. Nothing is code-signed.
+# Tests and builds Coverix on macOS, Windows and Linux. For a tag "v..." each
+# platform also adds its packages to that tag's GitHub release as soon as it
+# is done, so one slow platform does not hold back the others. Nothing is
+# code-signed.
 
 on:
   push:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   macos:
@@ -36,6 +41,14 @@ jobs:
         with:
           name: coverix-macos
           path: Coverix-macos.dmg
+      - name: Publish to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Coverix $GITHUB_REF_NAME" --notes-file .github/release-notes.md || true
+          gh release upload "$GITHUB_REF_NAME" Coverix-macos.dmg --clobber
 
   windows:
     runs-on: windows-latest
@@ -79,6 +92,14 @@ jobs:
           path: |
             Coverix-windows-x64.zip
             Coverix-Setup.exe
+      - name: Publish to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Coverix $GITHUB_REF_NAME" --notes-file .github/release-notes.md || true
+          gh release upload "$GITHUB_REF_NAME" Coverix-Setup.exe Coverix-windows-x64.zip --clobber
 
   linux:
     runs-on: ubuntu-latest
@@ -107,20 +128,11 @@ jobs:
         with:
           name: coverix-linux-x64
           path: Coverix-linux-x64.tar.gz
-
-  release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos, windows, linux]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Publish the release
+      - name: Publish to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Coverix $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Coverix $GITHUB_REF_NAME" --notes-file .github/release-notes.md || true
+          gh release upload "$GITHUB_REF_NAME" Coverix-linux-x64.tar.gz --clobber

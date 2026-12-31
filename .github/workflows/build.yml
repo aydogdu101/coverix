@@ -1,0 +1,118 @@
+name: build
+
+# Tests and builds Coverix on macOS, Windows and Linux. A tag "v..." also
+# publishes the three packages as a GitHub release. Nothing is code-signed.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - name: Install ffmpeg (the tests use it to make and check samples)
+        run: brew install ffmpeg
+      - run: flutter test
+      - run: flutter build macos --release
+      - name: Bundle ffmpeg and the notices, sign ad hoc, zip
+        run: |
+          app="build/macos/Build/Products/Release/Coverix.app"
+          tool/build_ffmpeg.sh "$app/Contents/MacOS/ffmpeg" arm64 x86_64
+          cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" Coverix-macos.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverix-macos
+          path: Coverix-macos.zip
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - name: Install ffmpeg (the tests use it to make and check samples)
+        run: choco install ffmpeg -y --no-progress
+      - run: flutter test
+      - run: flutter build windows --release
+      - name: Bundle the LGPL ffmpeg and the notices, zip
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download latest --repo BtbN/FFmpeg-Builds --pattern "ffmpeg-n*-latest-win64-lgpl-[0-9]*.zip" --dir ff
+          $zip = Get-ChildItem ff -Filter *.zip | Sort-Object Name | Select-Object -Last 1
+          Expand-Archive $zip.FullName -DestinationPath ff/x
+          $exe = Get-ChildItem ff/x -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+          $out = "build/windows/x64/runner/Release"
+          Copy-Item $exe.FullName "$out/ffmpeg.exe"
+          Copy-Item LICENSE, THIRD_PARTY.md $out
+          & "$out/ffmpeg.exe" -version | Select-Object -First 1
+          New-Item -ItemType Directory pkg | Out-Null
+          Copy-Item $out pkg/Coverix -Recurse
+          Compress-Archive pkg/Coverix Coverix-windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverix-windows-x64
+          path: Coverix-windows-x64.zip
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev mpv ffmpeg xz-utils
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+      - run: flutter build linux --release
+      - name: Bundle ffmpeg and the notices, pack
+        run: |
+          out=build/linux/x64/release/bundle
+          tool/build_ffmpeg.sh "$out/ffmpeg"
+          cp LICENSE THIRD_PARTY.md "$out/"
+          mkdir pkg && cp -r "$out" pkg/Coverix
+          tar -C pkg -czf Coverix-linux-x64.tar.gz Coverix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverix-linux-x64
+          path: Coverix-linux-x64.tar.gz
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "Coverix $GITHUB_REF_NAME" --notes-file .github/release-notes.md

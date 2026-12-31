@@ -6,21 +6,29 @@
 
 ![Coverix window](design/screenshot.png)
 
-A small desktop app (macOS and Windows) for one job: play a video, stop on the
+A small desktop app (macOS, Windows, Linux) for one job: play a video, stop on the
 frame you like, press one button, and that frame is embedded in the video file
 as its cover art. File managers that read embedded covers (Windows Explorer,
 Finder with a QuickLook video plug-in, media servers) then show it as the
 thumbnail.
 
-## Status
+## Download
 
-- **macOS** (Apple silicon): built and used; see Build below. No signed
-  download yet.
-- **Windows** (x64): built and tested by the GitHub workflow; not yet tried by
-  hand.
-- **Linux**: not set up yet.
+Packages for macOS, Windows and Linux are on the
+[releases page](https://github.com/aydogdu101/coverix/releases). They are not
+code-signed, so the system warns the first time:
 
-There are no packaged releases yet; for now the app is built from source.
+- **macOS** (Apple silicon and Intel): unzip, move Coverix to Applications,
+  right-click it and choose Open. If macOS still refuses, allow it under
+  System Settings > Privacy & Security ("Open Anyway").
+- **Windows** (x64): unzip the whole folder and run `coverix.exe`. On the
+  SmartScreen notice choose "More info", then "Run anyway".
+- **Linux** (x64): needs libmpv and GTK 3 from the system (Debian/Ubuntu:
+  `sudo apt install libmpv2 libgtk-3-0`), then run `./coverix` from the
+  unpacked folder.
+
+The macOS build is the one in daily use. The Windows and Linux builds pass
+the automated tests but have not been tried by hand yet.
 
 ## Use
 
@@ -78,10 +86,11 @@ If any step fails, the partial file is removed and the original is left
 untouched. If `<name>.mkv` already exists, nothing is done. Unlike the in-place
 cover edit this rewrites the whole file, so it takes as long as copying it.
 
-This feature needs an `ffmpeg` executable: next to the app's executable, in
-`/opt/homebrew/bin` or `/usr/local/bin` (macOS), or on `PATH`. Without it the
-button stays disabled for these files and says why. The Windows CI build puts
-`ffmpeg.exe` into the release folder.
+The packaged downloads include a small `ffmpeg` for this (an LGPL build with
+no encoders; see `THIRD_PARTY.md`). An app built from source looks for
+`ffmpeg` next to its own executable, then in `/opt/homebrew/bin`,
+`/usr/local/bin`, `/usr/bin`, then on `PATH`; without one the button stays
+disabled for these files and says why.
 
 ## How the file is changed
 
@@ -129,6 +138,13 @@ flutter build macos --release
 # -> build/macos/Build/Products/Release/Coverix.app
 ```
 
+Linux (Debian/Ubuntu: `sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev`):
+
+```
+flutter build linux --release
+# -> build/linux/x64/release/bundle/  (ship the whole folder)
+```
+
 Windows (Visual Studio 2022 with the "Desktop development with C++" workload):
 
 ```
@@ -154,9 +170,10 @@ that ffmpeg and mkvmerge report no errors, and that an edit interrupted at
 every possible step still leaves a playable file and rolls back to a
 byte-identical original.
 
-The GitHub workflow `.github/workflows/windows.yml` runs the tests on Windows,
-builds the Windows release and uploads it as the `coverix-windows-x64`
-artifact.
+The GitHub workflow `.github/workflows/build.yml` runs the tests and builds
+the app on macOS, Windows and Linux for every push, adds ffmpeg
+(`tool/build_ffmpeg.sh` on macOS and Linux) and uploads the three packages. A
+tag `v...` publishes them as a release.
 
 Set `COVER_FRAME_DEBUG=1` in the environment to print mpv's log to stdout.
 
@@ -167,5 +184,10 @@ Set `COVER_FRAME_DEBUG=1` in the environment to print mpv's log to stdout.
 - `lib/strings.dart` - UI text in sixteen languages.
 - `lib/backdrop.dart`, `lib/crop_dialog.dart` - window backdrop, crop step.
 - `design/` - icon source, logo, screenshot.
-- `macos/`, `windows/` - Flutter platform runners.
+- `macos/`, `windows/`, `linux/` - Flutter platform runners.
 - `tool/` - CLI and test scripts.
+
+## License
+
+MIT, see `LICENSE`. The packaged downloads also contain ffmpeg, libmpv and
+other third-party software under their own licenses; see `THIRD_PARTY.md`.

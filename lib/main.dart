@@ -39,8 +39,8 @@ class CoverFrameApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4C9AFF), brightness: Brightness.dark),
-        scaffoldBackgroundColor: const Color(0xFF101114),
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4D6FD6), brightness: Brightness.dark),
+        scaffoldBackgroundColor: const Color(0xFF080A18),
         useMaterial3: true,
       ),
       home: HomePage(initialPath: initialPath),
@@ -442,6 +442,7 @@ class _HomePageState extends State<HomePage> {
             children: [
               Column(
                 children: [
+                  _topBar(),
                   Expanded(child: _path == null ? _emptyState() : _videoArea()),
                   if (_path != null) _controls(),
                 ],
@@ -451,8 +452,8 @@ class _HomePageState extends State<HomePage> {
                   child: IgnorePointer(
                     child: Container(
                       decoration: BoxDecoration(
-                        color: const Color(0x334C9AFF),
-                        border: Border.all(color: const Color(0xFF4C9AFF), width: 3),
+                        color: const Color(0x334D6FD6),
+                        border: Border.all(color: const Color(0xFF4D6FD6), width: 3),
                       ),
                     ),
                   ),
@@ -460,6 +461,25 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  /// The window's top row, as in XEEP Vault: on the Mac the window has no
+  /// title bar of its own, its three buttons stand in this row, and the row
+  /// (handled by the system above the Flutter view) moves the window.
+  Widget _topBar() {
+    final path = _path;
+    return Container(
+      height: Platform.isMacOS ? 52 : 36,
+      color: const Color(0xFF0D1024),
+      padding: EdgeInsets.symmetric(horizontal: Platform.isMacOS ? 84 : 12),
+      alignment: Alignment.center,
+      child: Text(
+        path == null ? '' : path.split(Platform.pathSeparator).last,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xA3FFFFFF)),
       ),
     );
   }
@@ -506,7 +526,7 @@ class _HomePageState extends State<HomePage> {
     final cover = _cover;
     if (cover == null) return const SizedBox.shrink();
     return Material(
-      color: const Color(0xCC16181D),
+      color: const Color(0xCC0D1024),
       borderRadius: BorderRadius.circular(8),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -543,9 +563,8 @@ class _HomePageState extends State<HomePage> {
     final supported = info != null && info.kind != ContainerKind.unsupported;
     final durMs = _duration.inMilliseconds.toDouble();
     final posMs = (_scrubValue ?? _position.inMilliseconds.toDouble()).clamp(0.0, durMs <= 0 ? 0.0 : durMs);
-    final name = _path!.split(Platform.pathSeparator).last;
     return Container(
-      color: const Color(0xFF16181D),
+      color: const Color(0xFF0D1024),
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -605,7 +624,6 @@ class _HomePageState extends State<HomePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (info != null && !supported)
                       Text(_canConvert ? S.convertHint(info.formatName ?? '') : _reasonText(info),
                           maxLines: 2,

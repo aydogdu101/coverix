@@ -8,6 +8,19 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
+    // No title bar of its own, as in XEEP Vault: the content runs to the top
+    // edge and the three window buttons sit in the app's own 52-point row.
+    // An empty unified toolbar is what gives the title area that height and
+    // centres the buttons in it.
+    self.titleVisibility = .hidden
+    self.titlebarAppearsTransparent = true
+    self.styleMask.insert(.fullSizeContentView)
+    self.toolbar = NSToolbar(identifier: "main")
+    self.toolbar?.showsBaselineSeparator = false
+    self.toolbarStyle = .unified
+    self.backgroundColor = NSColor(red: 0.051, green: 0.063, blue: 0.141, alpha: 1)
+    self.minSize = NSSize(width: 640, height: 440)
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     // Small bridge for things Flutter cannot do itself: bringing the window to

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,32 @@ const double topRowHeight = 36;
 const double _buttonWidth = 46;
 const double windowButtonsWidth = _buttonWidth * 3;
 
+const _channel = MethodChannel('coverix/window_buttons');
+
+/// Starts moving the window with the mouse, as if its title bar had been
+/// grabbed. Only Windows needs it; elsewhere it does nothing.
+void startWindowDrag() {
+  if (!Platform.isWindows) return;
+  unawaited(_channel.invokeMethod<void>('startDrag').catchError((Object _) {}));
+}
+
+/// An area the window can be dragged by. A click still reaches [child]; only
+/// a press that turns into a drag moves the window. Put it around or behind
+/// content, never around a slider or another control that is dragged itself.
+class WindowDragArea extends StatelessWidget {
+  const WindowDragArea({super.key, this.child});
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onPanStart: (_) => startWindowDrag(),
+      child: child,
+    );
+  }
+}
+
 /// Minimize, maximize/restore and close for Windows, where the window has no
 /// title bar of its own.
 class WindowButtons extends StatefulWidget {
@@ -20,7 +47,6 @@ class WindowButtons extends StatefulWidget {
 }
 
 class _WindowButtonsState extends State<WindowButtons> {
-  static const _channel = MethodChannel('coverix/window_buttons');
   bool _maximized = false;
 
   @override

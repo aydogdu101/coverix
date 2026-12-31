@@ -531,18 +531,20 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _emptyState() {
-    return InkWell(
-      onTap: _pickFile,
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.movie_outlined, size: 72, color: Colors.white38),
-            const SizedBox(height: 16),
-            Text(S.dropHint, style: const TextStyle(fontSize: 20, color: Colors.white70)),
-            const SizedBox(height: 8),
-            Text(S.dropSubHint, style: const TextStyle(color: Colors.white38)),
-          ],
+    return WindowDragArea(
+      child: InkWell(
+        onTap: _pickFile,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.movie_outlined, size: 72, color: Colors.white38),
+              const SizedBox(height: 16),
+              Text(S.dropHint, style: const TextStyle(fontSize: 20, color: Colors.white70)),
+              const SizedBox(height: 8),
+              Text(S.dropSubHint, style: const TextStyle(color: Colors.white38)),
+            ],
+          ),
         ),
       ),
     );
@@ -557,6 +559,8 @@ class _HomePageState extends State<HomePage> {
               _player.playOrPause();
               _focus.requestFocus();
             },
+            // A click plays or pauses; a drag moves the window.
+            onPanStart: (_) => startWindowDrag(),
             child: RepaintBoundary(
               key: _videoKey,
               child: Video(controller: _video, controls: NoVideoControls, fill: Colors.transparent),
@@ -611,8 +615,20 @@ class _HomePageState extends State<HomePage> {
     final posMs = (_scrubValue ?? _position.inMilliseconds.toDouble()).clamp(0.0, durMs <= 0 ? 0.0 : durMs);
     return Container(
       color: const Color(0x800A0D1F),
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
-      child: _ltr(Column(
+      // The drag area lies behind the controls: the gaps between them move
+      // the window, the controls themselves keep their own clicks and drags.
+      child: Stack(children: [
+        const Positioned.fill(child: WindowDragArea()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+          child: _controlRows(info, supported, durMs, posMs),
+        ),
+      ]),
+    );
+  }
+
+  Widget _controlRows(ContainerInfo? info, bool supported, double durMs, double posMs) {
+    return _ltr(Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
@@ -708,8 +724,7 @@ class _HomePageState extends State<HomePage> {
             ],
           ),
         ],
-      )),
-    );
+      ));
   }
 }
 

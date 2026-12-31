@@ -127,6 +127,12 @@ void FlutterWindow::SetUpWindowButtons() {
           PostMessage(GetHandle(), WM_SYSCOMMAND,
                       IsZoomed(GetHandle()) ? SC_RESTORE : SC_MAXIMIZE, 0);
           result->Success();
+        } else if (method == "startDrag") {
+          // A drag that began on an empty part of the app: hand the mouse
+          // over to Windows, which moves the window as from a title bar.
+          ReleaseCapture();
+          PostMessage(GetHandle(), WM_SYSCOMMAND, SC_MOVE | HTCAPTION, 0);
+          result->Success();
         } else if (method == "close") {
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);
           result->Success();

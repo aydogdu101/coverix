@@ -16,11 +16,13 @@ Packages for macOS, Windows and Linux are on the
 [releases page](https://github.com/aydogdu101/coverix/releases). They are not
 code-signed, so the system warns the first time:
 
-- **macOS**: unzip, move Coverix to Applications, right-click it and choose
-  Open (or allow it under System Settings > Privacy & Security).
-- **Windows**: unzip the whole folder and run `coverix.exe`; on the
-  SmartScreen notice choose "More info", then "Run anyway".
-- **Linux**: `sudo apt install libmpv2 libgtk-3-0`, then run `./coverix`.
+- **macOS**: open the disk image, drag Coverix onto Applications, then
+  right-click it there and choose Open (or allow it under System Settings >
+  Privacy & Security).
+- **Windows**: run `Coverix-Setup.exe`; on the SmartScreen notice choose
+  "More info", then "Run anyway". (The zip is the same app without an
+  installer.)
+- **Linux**: `sudo apt install libmpv2 libgtk-3-0`, unpack, run `./coverix`.
 
 macOS is the build in daily use. Windows and Linux pass the automated tests
 but have not been tried by hand yet.

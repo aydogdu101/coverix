@@ -24,18 +24,18 @@ jobs:
         run: brew install ffmpeg
       - run: flutter test
       - run: flutter build macos --release
-      - name: Bundle ffmpeg and the notices, sign ad hoc, zip
+      - name: Bundle ffmpeg and the notices, sign ad hoc, make the disk image
         run: |
           app="build/macos/Build/Products/Release/Coverix.app"
           tool/build_ffmpeg.sh "$app/Contents/MacOS/ffmpeg" arm64 x86_64
           cp LICENSE THIRD_PARTY.md "$app/Contents/Resources/"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
-          ditto -c -k --keepParent "$app" Coverix-macos.zip
+          tool/make_dmg.sh "$app" Coverix-macos.dmg
       - uses: actions/upload-artifact@v4
         with:
           name: coverix-macos
-          path: Coverix-macos.zip
+          path: Coverix-macos.dmg
 
   windows:
     runs-on: windows-latest
@@ -51,7 +51,7 @@ jobs:
         run: choco install ffmpeg -y --no-progress
       - run: flutter test
       - run: flutter build windows --release
-      - name: Bundle the LGPL ffmpeg and the notices, zip
+      - name: Bundle the LGPL ffmpeg and the notices; make the installer and the zip
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,10 +67,18 @@ jobs:
           New-Item -ItemType Directory pkg | Out-Null
           Copy-Item $out pkg/Coverix -Recurse
           Compress-Archive pkg/Coverix Coverix-windows-x64.zip
+          $version = if ($env:GITHUB_REF -like 'refs/tags/v*') { $env:GITHUB_REF_NAME.TrimStart('v') } else { '0.0.0' }
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc "/DAppVersion=$version" "/DSourceDir=$((Resolve-Path $out).Path)" "/DOutputDir=$((Get-Location).Path)" windows\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-Item Coverix-Setup.exe | Select-Object Name, Length
       - uses: actions/upload-artifact@v4
         with:
           name: coverix-windows-x64
-          path: Coverix-windows-x64.zip
+          path: |
+            Coverix-windows-x64.zip
+            Coverix-Setup.exe
 
   linux:
     runs-on: ubuntu-latest

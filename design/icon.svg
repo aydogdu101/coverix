@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<!-- Cover Frame icon: mirrored pince-nez sunglasses reflecting a red and a blue pill, in the gold tile of the XEEP Vault icon family. macOS grid: an 824 tile, 100 around it. -->
+<defs>
+<linearGradient id="go" x2="1" y2="1"><stop stop-color="#ffe9a0"/><stop offset=".45" stop-color="#d9a233"/><stop offset="1" stop-color="#8f5c12"/></linearGradient>
+<linearGradient id="bo" x2="0" y2="1"><stop stop-color="#fbf8ee"/><stop offset="1" stop-color="#cfc9b6"/></linearGradient>
+<linearGradient id="gl" x2="0" y2="1"><stop stop-color="#3b475c"/><stop offset=".5" stop-color="#141821"/><stop offset="1" stop-color="#0b0a09"/></linearGradient>
+<linearGradient id="rd" x2="0" y2="1"><stop stop-color="#ff7a6b"/><stop offset="1" stop-color="#c2261f"/></linearGradient>
+<linearGradient id="bl" x2="0" y2="1"><stop stop-color="#8fa8ff"/><stop offset="1" stop-color="#3553c4"/></linearGradient>
+<path id="lens" d="M0 -16.5C11.5 -16.5 20 -10.5 20 -1C20 9.5 12 16.5 0 16.5C-12 16.5 -20 9.5 -20 -1C-20 -10.5 -11.5 -16.5 0 -16.5Z"/>
+<clipPath id="cl"><use href="#lens" transform="translate(28.5 51) scale(.9 1.08)"/></clipPath>
+<clipPath id="cr"><use href="#lens" transform="translate(71.5 51) scale(.9 1.08)"/></clipPath>
+<!-- glass on top of the reflection: glare streaks and an edge highlight -->
+<g id="gloss">
+<path d="M13 33H21L41 70H33Z" fill="#fff" opacity=".17"/>
+<path d="M24 33H27.500L47.500 70H44Z" fill="#fff" opacity=".11"/>
+<path d="M13.300 46C14.800 40.200 19.500 36.300 26 35.300" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".6"/>
+<path d="M41.500 61.500C39.500 64.500 36 66.300 32.500 66.900" fill="none" stroke="#9fb4ff" stroke-width="1" stroke-linecap="round" opacity=".35"/>
+</g>
+</defs>
+<g transform="translate(100 100) scale(8.24)">
+<rect y="1.2" width="100" height="100" rx="22.5" fill="#000" opacity=".22"/>
+<rect width="100" height="100" rx="22.5" fill="url(#go)"/>
+<rect x="3.5" y="3.5" width="93" height="93" rx="19.5" fill="none" stroke="#7a4a0c" stroke-opacity=".45"/>
+
+<!-- silhouette: brown halo, then black, as on the mask -->
+<g fill="#7a4a0c" stroke="#7a4a0c" stroke-width="9" stroke-linejoin="round">
+<use href="#lens" transform="translate(28.5 51) scale(.9 1.08)"/><use href="#lens" transform="translate(71.5 51) scale(.9 1.08)"/>
+<path d="M44.5 45C47 39 53 39 55.5 45" fill="none" stroke-linecap="round"/>
+</g>
+<g fill="#0b0a09" stroke="#0b0a09" stroke-width="5" stroke-linejoin="round">
+<use href="#lens" transform="translate(28.5 51) scale(.9 1.08)"/><use href="#lens" transform="translate(71.5 51) scale(.9 1.08)"/>
+<path d="M44.5 45C47 39 53 39 55.5 45" fill="none" stroke-linecap="round"/>
+</g>
+<!-- gold bridge and rims -->
+<path d="M44.5 45C47 39 53 39 55.5 45" fill="none" stroke="url(#go)" stroke-width="2.6" stroke-linecap="round"/>
+<use href="#lens" transform="translate(28.5 51) scale(.9 1.08)" fill="url(#gl)" stroke="url(#go)" stroke-width="2.4"/>
+<use href="#lens" transform="translate(71.5 51) scale(.9 1.08)" fill="url(#gl)" stroke="url(#go)" stroke-width="2.4"/>
+
+<!-- reflections: one pill in each lens -->
+<g clip-path="url(#cl)">
+<g transform="translate(28.5 52) rotate(9)">
+<rect x="-7.6" y="-3.3" width="15.200" height="6.6" rx="3.3" fill="url(#rd)" stroke="#6b1210" stroke-width=".9"/>
+<path d="M-4.6 -1.3H3.2" stroke="#ffd9d2" stroke-width="1" stroke-linecap="round" opacity=".9"/>
+</g><use href="#gloss"/></g>
+<g clip-path="url(#cr)">
+<g transform="translate(71.5 52) rotate(-9)">
+<rect x="-7.6" y="-3.3" width="15.200" height="6.6" rx="3.3" fill="url(#bl)" stroke="#1c2c66" stroke-width=".9"/>
+<path d="M-3.2 -1.3H4.6" stroke="#e1e8ff" stroke-width="1" stroke-linecap="round" opacity=".9"/>
+</g><g transform="translate(43 0)"><use href="#gloss"/></g></g>
+</g></svg>

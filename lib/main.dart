@@ -101,6 +101,9 @@ class _HomePageState extends State<HomePage> {
   late final AppLifecycleListener _lifecycle;
   bool _askingToQuit = false;
 
+  /// Videos dropped together that have not had their turn in the window yet.
+  final _upNext = <String>[];
+
   @override
   void initState() {
     super.initState();
@@ -200,6 +203,27 @@ class _HomePageState extends State<HomePage> {
     final file = await openFile(initialDirectory: current == null ? null : File(current).parent.path);
     if (file != null) await _open(file.path);
     _focus.requestFocus();
+  }
+
+  /// Takes the videos dropped together: the first is opened, the others wait
+  /// and follow one by one as each cover is handed to the queue.
+  void _openDropped(List<String> paths) {
+    if (paths.isEmpty) return;
+    final sorted = [...paths]..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    setState(() {
+      _upNext
+        ..clear()
+        ..addAll(sorted.skip(1));
+    });
+    unawaited(_open(sorted.first));
+  }
+
+  /// Opens the next waiting video, if any; also the way to pass one over.
+  void _openNext() {
+    if (_upNext.isEmpty) return;
+    final next = _upNext.first;
+    setState(() => _upNext.removeAt(0));
+    unawaited(_open(next));
   }
 
   void _toast(String text, {bool error = false}) {
@@ -347,7 +371,9 @@ class _HomePageState extends State<HomePage> {
         _coverError = null;
       });
     }
-    if (_queue.add(job) && job.rewrites) _toast(S.queued);
+    if (!_queue.add(job)) return;
+    if (job.rewrites) _toast(S.queued);
+    _openNext();
   }
 
   Future<void> _jobDone(CoverJob job, String result) async {
@@ -500,6 +526,8 @@ class _HomePageState extends State<HomePage> {
       _pickFile();
     } else if (key == LogicalKeyboardKey.keyC) {
       _canConvert ? _convertAndSetCover() : _setCover();
+    } else if (key == LogicalKeyboardKey.keyN) {
+      _openNext();
     } else if (key == LogicalKeyboardKey.comma) {
       _frameStep(false);
     } else if (key == LogicalKeyboardKey.period) {
@@ -522,7 +550,7 @@ class _HomePageState extends State<HomePage> {
           onDragExited: (_) => setState(() => _dragOver = false),
           onDragDone: (details) {
             setState(() => _dragOver = false);
-            if (details.files.isNotEmpty) _open(details.files.first.path);
+            _openDropped([for (final f in details.files) f.path]);
           },
           child: Stack(
             children: [
@@ -773,6 +801,12 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
+              if (_upNext.isNotEmpty)
+                // The videos still waiting; a click (or N) passes this one over.
+                IconButton(
+                  onPressed: _openNext,
+                  icon: Badge(label: Text('${_upNext.length}'), child: const Icon(Icons.playlist_play)),
+                ),
               IconButton(
                 tooltip: S.openFile,
                 onPressed: _pickFile,
